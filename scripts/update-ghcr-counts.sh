@@ -5,7 +5,7 @@
 # This script helps you update them manually or via Claude Code WebFetch.
 #
 # Usage:
-#   ./update-ghcr-counts.sh [YYYY-MM-DD.md]
+#   ./scripts/update-ghcr-counts.sh [reports/YYYY-MM-DD.md]
 #
 # If no file specified, uses today's date.
 
@@ -15,12 +15,12 @@ set -e
 if [ -n "$1" ]; then
     STATS_FILE="$1"
 else
-    STATS_FILE="$(date +%Y-%m-%d).md"
+    STATS_FILE="$(dirname "$0")/../reports/$(date +%Y-%m-%d).md"
 fi
 
 if [ ! -f "$STATS_FILE" ]; then
     echo "Error: Stats file not found: $STATS_FILE" >&2
-    echo "Run ./collect-stats.sh first to generate the file." >&2
+    echo "Run ./scripts/collect-stats.sh first to generate the file." >&2
     exit 1
 fi
 

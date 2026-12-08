@@ -5,7 +5,7 @@ Weekly statistics for the ha-mcp project.
 ![Installs per method, PyPI downloads per week and GitHub stars](chart.svg)
 
 Every run adds one row to `stats.csv` and redraws `chart.svg` from it. The
-dated `YYYY-MM-DD.md` files are the readable weekly reports.
+dated `reports/YYYY-MM-DD.md` files are the readable weekly reports.
 
 ## stats.csv
 
@@ -94,10 +94,10 @@ Notes for reading the data:
 Run the collection script:
 
 ```bash
-./collect-stats.sh
+./scripts/collect-stats.sh
 ```
 
-This will create a dated markdown file (e.g., `2025-12-15.md`) with all available stats, add a row to `stats.csv` and redraw `chart.svg`.
+This will create a dated markdown file (e.g., `reports/2025-12-15.md`) with all available stats, add a row to `stats.csv` and redraw `chart.svg`.
 
 ## Manual Steps Required
 
@@ -105,7 +105,7 @@ GHCR container download counts are **not available via API**. After running the 
 
 ### Option 1: Use Helper Script (Recommended)
 ```bash
-./update-ghcr-counts.sh [YYYY-MM-DD.md]
+./scripts/update-ghcr-counts.sh [reports/YYYY-MM-DD.md]
 ```
 This script provides guidance and opens the packages page in your browser.
 
@@ -140,14 +140,16 @@ The workflow collects stats every Tuesday at 10:00 UTC and can be started by han
 
 ## Files
 
-- `collect-stats.sh` - Automated stats collection script
-- `update-ghcr-counts.sh` - Helper to update GHCR download counts
-- `fetch-ghcr-stats.py` - Experimental Python scraper (currently limited by GitHub's dynamic loading)
-- `YYYY-MM-DD.md` - Weekly stat snapshots
-- `stats_csv.py` - Builds the `stats.csv` row from the JSON documents the collection script fetched
-- `chart.py` - Draws `chart.svg` from `stats.csv`
-- `backfill.py` - One-time conversion of the weekly reports into `stats.csv` rows
 - `stats.csv` - One row per run; columns described above
 - `chart.svg` - The chart shown at the top of this file
+- `reports/YYYY-MM-DD.md` - Weekly stat snapshots
+- `uat-stats/` - UAT story evaluation reports
+- `scripts/collect-stats.sh` - Automated stats collection script
+- `scripts/fetch-ghcr-stats.sh` - Reads GHCR download counts for the collection script
+- `scripts/update-ghcr-counts.sh` - Helper to update GHCR download counts
+- `scripts/fetch-ghcr-stats.py` - Experimental Python scraper (currently limited by GitHub's dynamic loading)
+- `scripts/stats_csv.py` - Builds the `stats.csv` row from the JSON documents the collection script fetched
+- `scripts/chart.py` - Draws `chart.svg` from `stats.csv`
+- `scripts/backfill.py` - One-time conversion of the weekly reports into `stats.csv` rows
 - `tests/` - Offline tests (`python3 -m pytest`), run on pull requests
 - `.github/workflows/collect-stats.yml` - Automated weekly collection via GitHub Actions

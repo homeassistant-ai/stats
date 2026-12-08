@@ -43,13 +43,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.HAMCP_TOKEN }}
         run: |
-          chmod +x collect-stats.sh
-          ./collect-stats.sh
+          chmod +x scripts/collect-stats.sh
+          ./scripts/collect-stats.sh
 
       - name: Note GHCR manual step
         run: |
           DATE=$(date +%Y-%m-%d)
-          echo "⚠️ GHCR download counts must be updated manually in ${DATE}.md"
+          echo "⚠️ GHCR download counts must be updated manually in reports/${DATE}.md"
           echo "Visit: https://github.com/orgs/homeassistant-ai/packages?repo_name=ha-mcp"
 
       - name: Commit and push changes
@@ -59,7 +59,7 @@ jobs:
           DATE=$(date +%Y-%m-%d)
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add -- "${DATE}.md"
+          git add -- "reports/${DATE}.md"
           for f in stats.csv chart.svg; do
             if [ -f "$f" ]; then git add -- "$f"; fi
           done
