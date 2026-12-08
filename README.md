@@ -62,10 +62,11 @@ Notes for reading the data:
   outside Home Assistant (for example on k3s or a NAS) or a `uvx`/`pip` install
   never reports to Home Assistant analytics. Their only traces are GHCR pulls
   and PyPI downloads, which also count other traffic.
-- PyPI downloads are not `uvx` installs. Home Assistant installs `ha-mcp` from
-  PyPI for the Marketplace integration (it is in the integration's
-  requirements), on every install and update; those downloads count as Linux.
-  The app and the Docker images are built from source and do not download it.
+- PyPI downloads are not `uvx` installs. The Marketplace integration pins an
+  exact `ha-mcp` version in its requirements, and Home Assistant downloads it
+  from PyPI whenever the installed version does not match: on a first install
+  and on each update to a new release. Those downloads count as Linux. The app
+  and the Docker images are built from source and do not download it.
 - `component_total` includes installs that use only the File & YAML Tools
   entry next to an external server, so it is not the number of in-process
   server users.
