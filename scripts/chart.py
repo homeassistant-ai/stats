@@ -1,6 +1,6 @@
 """Draw the README trend chart from stats.csv.
 
-Usage: python3 chart.py <csv_path> <svg_path>
+Usage: python3 scripts/chart.py <csv_path> <svg_path>
 """
 
 import sys

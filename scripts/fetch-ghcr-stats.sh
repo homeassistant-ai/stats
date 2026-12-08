@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fetch GHCR download counts from GitHub packages page
 #
-# Usage: ./fetch-ghcr-stats.sh [--json]
+# Usage: ./scripts/fetch-ghcr-stats.sh [--json]
 
 set -e
 

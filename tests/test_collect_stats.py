@@ -69,9 +69,9 @@ needs_tools = pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bc"
 
 def _run_job(tmp_path: Path, **extra_env: str) -> tuple[subprocess.CompletedProcess, Path]:
     job = tmp_path / "job"
-    job.mkdir()
+    (job / "scripts").mkdir(parents=True)
     for name in ("collect-stats.sh", "stats_csv.py", "chart.py"):
-        shutil.copy(ROOT / name, job / name)
+        shutil.copy(ROOT / "scripts" / name, job / "scripts" / name)
     stubs = tmp_path / "bin"
     stubs.mkdir()
     for name, body in (("gh", GH_STUB), ("curl", CURL_STUB), ("date", DATE_STUB)):
@@ -82,7 +82,7 @@ def _run_job(tmp_path: Path, **extra_env: str) -> tuple[subprocess.CompletedProc
     (stubs / "python3").chmod(0o755)
     env = {"PATH": f"{stubs}:{os.environ['PATH']}", "HOME": str(tmp_path),
            "STUB_FIXTURES": str(FIXTURES), "STATS_RETRY_DELAY": "0", **extra_env}
-    result = subprocess.run(["bash", str(job / "collect-stats.sh")], env=env,
+    result = subprocess.run(["bash", str(job / "scripts" / "collect-stats.sh")], env=env,
                             capture_output=True, text=True, timeout=120)
     return result, job
 
@@ -100,7 +100,7 @@ def test_weekly_job_writes_report_row_and_chart_when_pypistats_is_down(tmp_path)
     result, job = _run_job(tmp_path)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    report = (job / "2026-12-08.md").read_text()
+    report = (job / "reports" / "2026-12-08.md").read_text()
     assert "| Binary downloads | 12 |" in report
     assert "| pypistats window (last ~180 days) | n/a |" in report
     row = _row(job)
@@ -116,5 +116,5 @@ def test_failed_release_request_is_not_zero_downloads(tmp_path):
     # A zero would also overwrite a good count on a same-date rerun.
     result, job = _run_job(tmp_path, STUB_RELEASES_DOWN="1")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "| Binary downloads | n/a |" in (job / "2026-12-08.md").read_text()
+    assert "| Binary downloads | n/a |" in (job / "reports" / "2026-12-08.md").read_text()
     assert _row(job)["binary_downloads"] == ""

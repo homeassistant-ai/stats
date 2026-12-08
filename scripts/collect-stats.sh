@@ -2,7 +2,7 @@
 # ha-mcp Statistics Collection Script
 # Run weekly to track project growth
 #
-# Usage: ./collect-stats.sh
+# Usage: ./scripts/collect-stats.sh
 #
 # Prerequisites:
 #   - gh cli authenticated with read:packages scope
@@ -15,7 +15,9 @@ set -e
 
 DATE=$(date +%Y-%m-%d)
 SCRIPT_DIR="$(dirname "$0")"
-OUTPUT_FILE="${SCRIPT_DIR}/${DATE}.md"
+REPO_DIR="${SCRIPT_DIR}/.."
+mkdir -p "${REPO_DIR}/reports"
+OUTPUT_FILE="${REPO_DIR}/reports/${DATE}.md"
 # Every fetched JSON document is saved here for stats_csv.py.
 if [ -n "$STATS_WORK_DIR" ]; then
     WORK_DIR="$STATS_WORK_DIR"
@@ -320,15 +322,15 @@ echo "Stats written to: ${OUTPUT_FILE}"
 # A failure here must not lose the report written above: note it, finish, and
 # exit non-zero at the end so the workflow still commits the report.
 CSV_STATUS=0
-python3 "${SCRIPT_DIR}/stats_csv.py" "$WORK_DIR" "${SCRIPT_DIR}/stats.csv" "$DATE" || CSV_STATUS=$?
+python3 "${SCRIPT_DIR}/stats_csv.py" "$WORK_DIR" "${REPO_DIR}/stats.csv" "$DATE" || CSV_STATUS=$?
 if [ -f "${SCRIPT_DIR}/chart.py" ]; then
-    python3 "${SCRIPT_DIR}/chart.py" "${SCRIPT_DIR}/stats.csv" "${SCRIPT_DIR}/chart.svg" || CSV_STATUS=$?
+    python3 "${SCRIPT_DIR}/chart.py" "${REPO_DIR}/stats.csv" "${REPO_DIR}/chart.svg" || CSV_STATUS=$?
 fi
 
 if [ "$GHCR_HA_MCP" == "TODO" ]; then
     echo ""
     echo "⚠️  GHCR download counts could not be fetched automatically."
-    echo "   Run ./fetch-ghcr-stats.sh to try again, or update manually:"
+    echo "   Run ./scripts/fetch-ghcr-stats.sh to try again, or update manually:"
     echo "   https://github.com/orgs/homeassistant-ai/packages?repo_name=ha-mcp"
 else
     echo ""

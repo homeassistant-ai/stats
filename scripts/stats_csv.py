@@ -1,6 +1,6 @@
 """Turn the JSON documents fetched by collect-stats.sh into a stats.csv row.
 
-Usage: python3 stats_csv.py <inputs_dir> <csv_path> <YYYY-MM-DD>
+Usage: python3 scripts/stats_csv.py <inputs_dir> <csv_path> <YYYY-MM-DD>
 """
 
 import csv
