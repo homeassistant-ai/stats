@@ -84,6 +84,34 @@ else
     GHCR_TOTAL="TODO"
 fi
 
+# Home Assistant analytics (opted-in installations only)
+# The app store slug prefix is the first 8 hex digits of sha1(repository URL):
+# 81f33d0f is https://github.com/homeassistant-ai/ha-mcp, a634b1cd the same URL
+# with ".git". Forks have other prefixes and are not counted.
+echo "Fetching Home Assistant analytics..."
+HA_ANALYTICS=https://analytics.home-assistant.io
+HA_DATA=$(curl -sf "${HA_ANALYTICS}/data.json" || echo '{}')
+HA_CUSTOM=$(curl -sf "${HA_ANALYTICS}/custom_integrations.json" || echo '{}')
+HA_ADDONS=$(curl -sf "${HA_ANALYTICS}/addons.json" || echo '{}')
+
+HA_UPDATED=$(echo "$HA_DATA" | jq -r 'if .current.last_updated then (.current.last_updated / 1000 | floor | todate | .[:10]) else "n/a" end')
+HA_REPORTING=$(echo "$HA_DATA" | jq -r '.current.reports_integrations // "n/a"')
+HA_CORE_MCP=$(echo "$HA_DATA" | jq -r '.current.integrations.mcp_server // "n/a"')
+HA_CORE_MCP_MONTH_AGO=$(echo "$HA_DATA" | jq -r '.month_ago.integrations.mcp_server // "n/a"')
+COMPONENT_TOTAL=$(echo "$HA_CUSTOM" | jq -r '.ha_mcp_tools.total // "n/a"')
+COMPONENT_CURRENT=$(echo "$HA_CUSTOM" | jq -r --arg v "$CURRENT_VERSION" '.ha_mcp_tools.versions[$v] // "n/a"')
+
+app_installs() {
+    echo "$HA_ADDONS" | jq -r --arg slug "$1" '
+        [to_entries[]
+         | select(.key == "81f33d0f_\($slug)" or .key == "a634b1cd_\($slug)")
+         | .value.total] | if length == 0 then "n/a" else add end'
+}
+APP_INSTALLS=$(app_installs ha_mcp)
+APP_DEV_INSTALLS=$(app_installs ha_mcp_dev)
+PROXY_INSTALLS=$(app_installs ha_mcp_webhook_proxy)
+PROXY_DEV_INSTALLS=$(app_installs ha_mcp_webhook_proxy_dev)
+
 # Write report
 cat > "$OUTPUT_FILE" << EOF
 # ha-mcp Statistics - ${DATE}
@@ -147,11 +175,30 @@ Visit: https://github.com/orgs/homeassistant-ai/packages?repo_name=ha-mcp
 
 ---
 
+## Home Assistant Analytics
+
+Opted-in installations only, from https://analytics.home-assistant.io (data from ${HA_UPDATED}).
+
+| Metric | Installations |
+|--------|---------------|
+| HA-MCP integration (\`ha_mcp_tools\`, any entry type) | ${COMPONENT_TOTAL} |
+| HA-MCP integration on ${CURRENT_VERSION} | ${COMPONENT_CURRENT} |
+| HA-MCP app | ${APP_INSTALLS} |
+| HA-MCP app (dev) | ${APP_DEV_INSTALLS} |
+| Webhook Proxy app | ${PROXY_INSTALLS} |
+| Webhook Proxy app (dev) | ${PROXY_DEV_INSTALLS} |
+| Core MCP server integration (\`mcp_server\`) | ${HA_CORE_MCP} |
+| Core MCP server integration, a month earlier | ${HA_CORE_MCP_MONTH_AGO} |
+| Installations reporting integrations | ${HA_REPORTING} |
+
+---
+
 ## Notes
 
 - GitHub traffic API only retains 14 days of data
 - GHCR download counts are not available via API (must check UI manually)
 - PyPI stats from pypistats.org API (may be rate limited)
+- The HA-MCP integration count includes installs with only the File & YAML Tools entry next to an external server, so it is not the in-process server count
 EOF
 
 echo ""
