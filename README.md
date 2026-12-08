@@ -2,6 +2,78 @@
 
 Weekly statistics for the ha-mcp project.
 
+![Installs per method, PyPI downloads per week and GitHub stars](chart.svg)
+
+Every run adds one row to `stats.csv` and redraws `chart.svg` from it. The
+dated `YYYY-MM-DD.md` files are the readable weekly reports.
+
+## stats.csv
+
+One row per run, sorted by date. A second run on the same date replaces that
+date's row. An empty cell means the value was not available. Every value is a
+plain integer except `date` and `pypi_current_version`.
+
+| Column | Meaning | Source |
+|--------|---------|--------|
+| `date` | Run date (UTC), `YYYY-MM-DD` | |
+| `stars` | GitHub stars | GitHub API |
+| `forks` | GitHub forks | GitHub API |
+| `open_issues` | Open issues plus open pull requests | GitHub API |
+| `clones_14d` | Clones in the last 14 days | GitHub traffic API |
+| `unique_cloners_14d` | Unique cloners in the last 14 days | GitHub traffic API |
+| `views_14d` | Page views in the last 14 days | GitHub traffic API |
+| `unique_visitors_14d` | Unique visitors in the last 14 days | GitHub traffic API |
+| `binary_downloads` | Downloads of all GitHub release assets, all time | GitHub API |
+| `pypi_current_version` | Newest version on PyPI | pypi.org |
+| `pypi_releases` | Number of versions on PyPI | pypi.org |
+| `pypi_downloads_window` | Downloads in pypistats' rolling window of daily counts (the 181 days before the run date) | pypistats.org |
+| `pypi_downloads_total` | All-time downloads, derived: the row's window plus the total at the date 181 days earlier, interpolated between rows; recomputed for every row on every run | derived |
+| `pypi_downloads_week` | Downloads in the last complete Monday to Sunday week before the run date | pypistats.org daily counts |
+| `pypi_week_linux` | Same week, Linux | pypistats.org daily counts |
+| `pypi_week_macos` | Same week, macOS | pypistats.org daily counts |
+| `pypi_week_windows` | Same week, Windows | pypistats.org daily counts |
+| `ghcr_server` | Pulls of the `ha-mcp` image, all time | GitHub packages page |
+| `ghcr_app_amd64` | Pulls of the `ha-mcp-addon-amd64` image, all time | GitHub packages page |
+| `ghcr_app_aarch64` | Pulls of the `ha-mcp-addon-aarch64` image, all time | GitHub packages page |
+| `component_total` | Installs of the `ha_mcp_tools` integration, any entry type | Home Assistant analytics |
+| `component_age_0_30` | Integration installs on a release 0 to 30 days old on the run date | Home Assistant analytics, pypi.org upload dates |
+| `component_age_31_90` | Same, 31 to 90 days old | same |
+| `component_age_over_90` | Same, over 90 days old | same |
+| `app_total` | Installs of the HA-MCP app | Home Assistant analytics |
+| `app_age_0_30` | App installs on a release 0 to 30 days old on the run date | Home Assistant analytics, pypi.org upload dates |
+| `app_age_31_90` | Same, 31 to 90 days old | same |
+| `app_age_over_90` | Same, over 90 days old | same |
+| `app_dev` | Installs of the HA-MCP dev app | Home Assistant analytics |
+| `proxy` | Installs of the Webhook Proxy app | Home Assistant analytics |
+| `proxy_dev` | Installs of the Webhook Proxy dev app | Home Assistant analytics |
+| `core_mcp_server` | Installs of Home Assistant Core's `mcp_server` integration | Home Assistant analytics |
+| `ha_reporting_installs` | Home Assistant installations that report their integrations | Home Assistant analytics |
+
+Notes for reading the data:
+
+- Home Assistant analytics counts opted-in installations only. The app counts
+  add the official repository's two app store IDs (`81f33d0f` and
+  `a634b1cd`); forks are not counted.
+- `component_total` includes installs that use only the File & YAML Tools
+  entry next to an external server, so it is not the number of in-process
+  server users.
+- Age columns place a version by its PyPI upload date. A version PyPI does not
+  list counts in no age column, and neither do integration versions below
+  9.0.0 (numbered separately before the integration joined the server's
+  release cycle), so the three columns can add up to less than the total.
+- The age columns start on 2026-12-15; earlier rows come from the weekly
+  reports, which did not record them.
+- GHCR counts include pulls by CI and are rounded on the packages page, so
+  they are not charted.
+- In the `.md` reports before 2026-12-15, "Total (since inception)" is the
+  pypistats window count, not an all-time total. `pypi_downloads_total`
+  holds the corrected figure; the reports are kept as recorded.
+- `pypi_downloads_week` includes downloads with no reported operating system
+  (about 1%), so it is slightly more than the three OS columns added up.
+- pypistats keeps about 180 days of daily counts. Weekly columns of earlier
+  rows that are empty are filled by later runs while the data still covers
+  the week; weekly columns start in June 2026.
+
 ## Collecting Stats
 
 Run the collection script:
@@ -10,7 +82,7 @@ Run the collection script:
 ./collect-stats.sh
 ```
 
-This will create a dated markdown file (e.g., `2025-12-15.md`) with all available stats.
+This will create a dated markdown file (e.g., `2025-12-15.md`) with all available stats, add a row to `stats.csv` and redraw `chart.svg`.
 
 ## Manual Steps Required
 
@@ -40,6 +112,7 @@ WebFetch(
 
 - `gh` CLI authenticated with `read:packages` scope
 - `curl`, `python3`, `jq`, `bc`
+- Python packages from `requirements.txt` (`pip install -r requirements.txt`)
 
 To add the packages scope:
 ```bash
@@ -48,7 +121,7 @@ gh auth refresh -s read:packages
 
 ## Schedule
 
-Collect stats weekly (e.g., every Sunday) to track growth trends.
+The workflow collects stats every Tuesday at 10:00 UTC and can be started by hand (`workflow_dispatch`).
 
 ## Files
 
@@ -56,4 +129,10 @@ Collect stats weekly (e.g., every Sunday) to track growth trends.
 - `update-ghcr-counts.sh` - Helper to update GHCR download counts
 - `fetch-ghcr-stats.py` - Experimental Python scraper (currently limited by GitHub's dynamic loading)
 - `YYYY-MM-DD.md` - Weekly stat snapshots
+- `stats_csv.py` - Builds the `stats.csv` row from the JSON documents the collection script fetched
+- `chart.py` - Draws `chart.svg` from `stats.csv`
+- `backfill.py` - One-time conversion of the weekly reports into `stats.csv` rows
+- `stats.csv` - One row per run; columns described above
+- `chart.svg` - The chart shown at the top of this file
+- `tests/` - Offline tests (`python3 -m pytest`), run on pull requests
 - `.github/workflows/collect-stats.yml` - Automated weekly collection via GitHub Actions
