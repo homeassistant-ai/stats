@@ -18,6 +18,19 @@ OUTPUT_FILE="$(dirname "$0")/${DATE}.md"
 
 echo "Collecting ha-mcp statistics for ${DATE}..."
 
+# Fetch a JSON document; print {} when the request fails or the body is not
+# JSON, so an outage of one source leaves its cells "n/a" instead of stopping
+# the report.
+fetch_json() {
+    local body
+    body=$(curl -sf "$1") || body=""
+    if [ -n "$body" ] && echo "$body" | jq -e . > /dev/null 2>&1; then
+        echo "$body"
+    else
+        echo '{}'
+    fi
+}
+
 # Get repo info
 echo "Fetching GitHub repo stats..."
 REPO_STATS=$(gh api repos/homeassistant-ai/ha-mcp --jq '{stars: .stargazers_count, forks: .forks_count, open_issues: .open_issues_count, created_at: .created_at}')
@@ -52,24 +65,24 @@ TOTAL_PRS=$(gh pr list -R homeassistant-ai/ha-mcp --state all --json number --jq
 
 # Get PyPI stats
 echo "Fetching PyPI stats..."
-PYPI_JSON=$(curl -s "https://pypi.org/pypi/ha-mcp/json")
-CURRENT_VERSION=$(echo "$PYPI_JSON" | jq -r '.info.version')
-PYPI_RELEASES=$(echo "$PYPI_JSON" | jq '.releases | keys | length')
+PYPI_JSON=$(fetch_json "https://pypi.org/pypi/ha-mcp/json")
+CURRENT_VERSION=$(echo "$PYPI_JSON" | jq -r '.info.version // "n/a"')
+PYPI_RELEASES=$(echo "$PYPI_JSON" | jq -r 'if .releases then (.releases | keys | length) else "n/a" end')
 
 # PyPI downloads (may be rate limited)
 PYPI_DOWNLOADS="Check pypistats.org manually if rate limited"
-PYPI_OVERALL=$(curl -s "https://pypistats.org/api/packages/ha-mcp/overall?mirrors=false" 2>/dev/null || true)
+PYPI_OVERALL=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/overall?mirrors=false")
 if echo "$PYPI_OVERALL" | jq -e '.data' > /dev/null 2>&1; then
     PYPI_DOWNLOADS=$(echo "$PYPI_OVERALL" | jq '[.data[].downloads] | add')
 fi
 
-PYPI_RECENT=$(curl -sf "https://pypistats.org/api/packages/ha-mcp/recent" || echo '{}')
+PYPI_RECENT=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/recent")
 PYPI_LAST_WEEK=$(echo "$PYPI_RECENT" | jq -r '.data.last_week // "n/a"')
 PYPI_LAST_MONTH=$(echo "$PYPI_RECENT" | jq -r '.data.last_month // "n/a"')
 
 # Downloads per operating system over the last 30 days with data. macOS and
 # Windows downloads come from desktop uvx installs.
-PYPI_SYSTEM=$(curl -sf "https://pypistats.org/api/packages/ha-mcp/system" || echo '{}')
+PYPI_SYSTEM=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/system")
 pypi_os_share() {
     echo "$PYPI_SYSTEM" | jq -r --arg os "$1" '
         (.data // []) as $rows
@@ -115,9 +128,9 @@ fi
 # with ".git". Forks have other prefixes and are not counted.
 echo "Fetching Home Assistant analytics..."
 HA_ANALYTICS=https://analytics.home-assistant.io
-HA_DATA=$(curl -sf "${HA_ANALYTICS}/data.json" || echo '{}')
-HA_CUSTOM=$(curl -sf "${HA_ANALYTICS}/custom_integrations.json" || echo '{}')
-HA_ADDONS=$(curl -sf "${HA_ANALYTICS}/addons.json" || echo '{}')
+HA_DATA=$(fetch_json "${HA_ANALYTICS}/data.json")
+HA_CUSTOM=$(fetch_json "${HA_ANALYTICS}/custom_integrations.json")
+HA_ADDONS=$(fetch_json "${HA_ANALYTICS}/addons.json")
 
 HA_UPDATED=$(echo "$HA_DATA" | jq -r 'if .current.last_updated then (.current.last_updated / 1000 | floor | todate | .[:10]) else "n/a" end')
 HA_REPORTING=$(echo "$HA_DATA" | jq -r '.current.reports_integrations // "n/a"')
@@ -129,12 +142,12 @@ COMPONENT_CURRENT=$(echo "$HA_CUSTOM" | jq -r --arg v "$CURRENT_VERSION" '.ha_mc
 # The two newest stable releases on PyPI; the server, app and component share
 # one version number.
 LATEST_TWO=$(echo "$PYPI_JSON" | jq -c '
-    [.releases | keys[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))]
+    [(.releases // {}) | keys[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))]
     | sort_by(split(".") | map(tonumber)) | .[-2:]')
-LATEST_TWO_LABEL=$(echo "$LATEST_TWO" | jq -r 'join(" and ")')
+LATEST_TWO_LABEL=$(echo "$LATEST_TWO" | jq -r 'if length == 0 then "the two newest releases" else join(" and ") end')
 latest_two_share() {
     jq -r --argjson latest "$LATEST_TWO" '
-        if (.total // 0) == 0 then "n/a" else
+        if (.total // 0) == 0 or ($latest | length) == 0 then "n/a" else
             ([.versions[$latest[]] // 0] | add) as $n
             | "\($n * 100 / .total | round)%"
         end'
