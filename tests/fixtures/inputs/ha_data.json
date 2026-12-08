@@ -1,0 +1,14 @@
+{
+  "current": {
+    "last_updated": 1796736356070,
+    "reports_integrations": 599203,
+    "integrations": {
+      "mcp_server": 62135
+    }
+  },
+  "month_ago": {
+    "integrations": {
+      "mcp_server": 44781
+    }
+  }
+}
