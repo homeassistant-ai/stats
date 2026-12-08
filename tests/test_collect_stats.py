@@ -27,12 +27,16 @@ if args[0] == "api":
             "views": [{"count": 6, "uniques": 3}]}],
         "repos/homeassistant-ai/ha-mcp/traffic/popular/referrers": [[]],
         # Release assets on two pages: gh applies --jq to each page.
+        # STUB_RELEASES_DOWN makes the releases request fail.
         "repos/homeassistant-ai/ha-mcp/releases": [
             [{"assets": [{"download_count": 5}]}, {"assets": []}],
             [{"assets": [{"download_count": 7}]}]],
     }[endpoint]
 else:
     pages = [[]]
+import os
+if args[0] == "api" and args[1].endswith("/releases") and os.environ.get("STUB_RELEASES_DOWN"):
+    sys.exit(1)
 for page in pages:
     text = json.dumps(page)
     if jq is None:
@@ -59,11 +63,11 @@ if [ "$1" = "+%Y-%m-%d" ]; then echo 2026-12-08; else exec /bin/date "$@"; fi
 '''
 
 
-@pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bc"),
-                    reason="needs jq and bc")
-def test_weekly_job_writes_report_row_and_chart_when_pypistats_is_down(tmp_path):
-    # A failed source or a second page of releases must not cost the week's
-    # report, its stats.csv row or the chart.
+needs_tools = pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bc"),
+                                 reason="needs jq and bc")
+
+
+def _run_job(tmp_path: Path, **extra_env: str) -> tuple[subprocess.CompletedProcess, Path]:
     job = tmp_path / "job"
     job.mkdir()
     for name in ("collect-stats.sh", "stats_csv.py", "chart.py"):
@@ -77,19 +81,40 @@ def test_weekly_job_writes_report_row_and_chart_when_pypistats_is_down(tmp_path)
     (stubs / "python3").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     (stubs / "python3").chmod(0o755)
     env = {"PATH": f"{stubs}:{os.environ['PATH']}", "HOME": str(tmp_path),
-           "STUB_FIXTURES": str(FIXTURES), "STATS_RETRY_DELAY": "0"}
-
+           "STUB_FIXTURES": str(FIXTURES), "STATS_RETRY_DELAY": "0", **extra_env}
     result = subprocess.run(["bash", str(job / "collect-stats.sh")], env=env,
                             capture_output=True, text=True, timeout=120)
+    return result, job
+
+
+def _row(job: Path) -> dict[str, str]:
+    with (job / "stats.csv").open() as f:
+        (row,) = list(csv.DictReader(f))
+    return row
+
+
+@needs_tools
+def test_weekly_job_writes_report_row_and_chart_when_pypistats_is_down(tmp_path):
+    # A failed source or a second page of releases must not cost the week's
+    # report, its stats.csv row or the chart.
+    result, job = _run_job(tmp_path)
 
     assert result.returncode == 0, result.stdout + result.stderr
     report = (job / "2026-12-08.md").read_text()
     assert "| Binary downloads | 12 |" in report
     assert "| pypistats window (last ~180 days) | n/a |" in report
-    with (job / "stats.csv").open() as f:
-        (row,) = list(csv.DictReader(f))
+    row = _row(job)
     assert row["binary_downloads"] == "12"
     assert row["stars"] == "10"
     assert row["pypi_downloads_window"] == ""
     assert row["component_total"] == "30777"
     assert (job / "chart.svg").exists()
+
+
+@needs_tools
+def test_failed_release_request_is_not_zero_downloads(tmp_path):
+    # A zero would also overwrite a good count on a same-date rerun.
+    result, job = _run_job(tmp_path, STUB_RELEASES_DOWN="1")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "| Binary downloads | n/a |" in (job / "2026-12-08.md").read_text()
+    assert _row(job)["binary_downloads"] == ""

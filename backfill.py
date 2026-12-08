@@ -8,6 +8,7 @@ Rows already in the CSV win over rows parsed from reports.
 import json
 import re
 import sys
+import time
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -83,13 +84,18 @@ def parse_report(md: str, report_date: date) -> dict[str, str]:
     return row
 
 
-def _fetch_daily(url: str) -> list[dict]:
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            return json.load(response).get("data") or []
-    except (OSError, ValueError):
-        print("pypistats unavailable; weekly PyPI columns left empty", file=sys.stderr)
-        return []
+def _fetch_daily(url: str, opener=urllib.request.urlopen, pause=time.sleep,
+                 attempts: int = 4) -> list[dict]:
+    for attempt in range(attempts):
+        if attempt:
+            pause(30)
+        try:
+            with opener(url, timeout=60) as response:
+                return json.loads(response.read()).get("data") or []
+        except (OSError, ValueError):
+            continue
+    print(f"{url} unavailable; weekly PyPI columns left empty", file=sys.stderr)
+    return []
 
 
 def main(argv: list[str]) -> int:

@@ -70,8 +70,11 @@ REFERRERS=$(gh api repos/homeassistant-ai/ha-mcp/traffic/popular/referrers \
 # Get release info
 echo "Fetching release stats..."
 TOTAL_RELEASES=$(gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '. | length' | paste -sd+ | bc)
-# --jq runs once per page, so sum the per-asset counts across pages here.
-BINARY_DOWNLOADS=$(gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '.[].assets[].download_count' | jq -s 'add // 0')
+# --jq runs once per page, so sum the per-asset counts across pages here. A
+# failed request gives n/a, not 0.
+BINARY_DOWNLOADS=$(set -o pipefail
+    gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '.[].assets[].download_count' \
+    | jq -s 'add // 0') || BINARY_DOWNLOADS="n/a"
 
 # Get issue/PR counts
 TOTAL_ISSUES=$(gh issue list -R homeassistant-ai/ha-mcp --state all --json number --jq 'length')

@@ -1,7 +1,9 @@
 from datetime import date
 from pathlib import Path
 
-from backfill import parse_report
+import urllib.error
+
+from backfill import _fetch_daily, parse_report
 from stats_csv import COLUMNS
 
 REPORTS = Path(__file__).parent / "fixtures" / "reports"
@@ -9,6 +11,37 @@ REPORTS = Path(__file__).parent / "fixtures" / "reports"
 
 def _parse(name: str) -> dict[str, str]:
     return parse_report((REPORTS / f"{name}.md").read_text(), date.fromisoformat(name))
+
+
+class _Response:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return b'{"data": [{"date": "2026-12-01", "downloads": 3}]}'
+
+
+def test_rate_limited_request_is_retried():
+    # One 429 from pypistats must not leave a year of weekly columns empty.
+    calls = []
+
+    def opener(url, timeout):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", None, None)
+        return _Response()
+
+    assert _fetch_daily("u", opener=opener, pause=lambda s: None) == [
+        {"date": "2026-12-01", "downloads": 3}]
+    assert len(calls) == 3
+
+    def always_down(url, timeout):
+        raise urllib.error.URLError("down")
+
+    assert _fetch_daily("u", opener=always_down, pause=lambda s: None) == []
 
 
 def test_k_suffix_is_thousands():

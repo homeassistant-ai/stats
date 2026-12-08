@@ -95,6 +95,18 @@ def test_unavailable_source_leaves_cells_empty(tmp_path):
     assert row["stars"] == "8301"
 
 
+def test_ages_stay_empty_without_release_dates(tmp_path):
+    # Without PyPI release dates every install would look "0 days old or
+    # unknown"; zeros would overwrite real counts on a same-date rerun.
+    for name in ("ha_custom.json", "ha_addons.json"):
+        shutil.copy(FIXTURES / name, tmp_path / name)
+    (tmp_path / "pypi.json").write_text("{}")
+    row = build_row(tmp_path, date(2026, 12, 8))
+    assert row["component_total"] == "30777"
+    assert row["app_total"] != ""
+    assert all(row[c] == "" for c in COLUMNS if "_age_" in c)
+
+
 def test_same_date_replaces_row():
     # A manual rerun on the scheduled day must not leave two rows for one date,
     # and a source that failed on the rerun must not erase what the first run got.

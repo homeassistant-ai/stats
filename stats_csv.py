@@ -179,15 +179,17 @@ def build_row(inputs: Path, run_date: date) -> dict[str, str]:
     component = _load(inputs, "ha_custom").get("ha_mcp_tools")
     if component:
         row["component_total"] = _cell(component.get("total"))
-        _set_ages(row, "component", age_buckets(
-            component.get("versions") or {}, released, run_date,
-            COMPONENT_MIN_VERSION))
+        if released:
+            _set_ages(row, "component", age_buckets(
+                component.get("versions") or {}, released, run_date,
+                COMPONENT_MIN_VERSION))
 
     addons = _load(inputs, "ha_addons")
     app = _merged_app(addons, "ha_mcp")
     if app:
         row["app_total"] = str(app["total"])
-        _set_ages(row, "app", age_buckets(app["versions"], released, run_date))
+        if released:
+            _set_ages(row, "app", age_buckets(app["versions"], released, run_date))
     for column, slug in (("app_dev", "ha_mcp_dev"),
                          ("proxy", "ha_mcp_webhook_proxy"),
                          ("proxy_dev", "ha_mcp_webhook_proxy_dev")):
