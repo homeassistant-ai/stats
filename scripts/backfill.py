@@ -1,6 +1,6 @@
 """One-time conversion of the weekly YYYY-MM-DD.md reports into stats.csv rows.
 
-Usage: python3 backfill.py <reports_dir> <csv_path>
+Usage: python3 scripts/backfill.py <reports_dir> <csv_path>
 
 Rows already in the CSV win over rows parsed from reports.
 """
