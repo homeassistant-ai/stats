@@ -28,6 +28,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y jq bc curl
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
       - name: Collect statistics
         env:
           GH_TOKEN: ${{ secrets.HAMCP_TOKEN }}
@@ -42,11 +50,14 @@ jobs:
           echo "Visit: https://github.com/orgs/homeassistant-ai/packages?repo_name=ha-mcp"
 
       - name: Commit and push changes
+        # Also after a failed CSV or chart step, so the weekly report is kept.
+        if: success() || failure()
         run: |
           DATE=$(date +%Y-%m-%d)
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add "${DATE}.md"
+          git add "${DATE}.md" stats.csv
+          if [ -f chart.svg ]; then git add chart.svg; fi
 
           if git diff --staged --quiet; then
             echo "No changes to commit"

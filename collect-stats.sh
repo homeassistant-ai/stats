@@ -14,21 +14,29 @@
 set -e
 
 DATE=$(date +%Y-%m-%d)
-OUTPUT_FILE="$(dirname "$0")/${DATE}.md"
+SCRIPT_DIR="$(dirname "$0")"
+OUTPUT_FILE="${SCRIPT_DIR}/${DATE}.md"
+# Every fetched JSON document is saved here for stats_csv.py.
+WORK_DIR="${STATS_WORK_DIR:-$(mktemp -d)}"
+mkdir -p "$WORK_DIR"
+RETRY_DELAY="${STATS_RETRY_DELAY:-30}"
 
 echo "Collecting ha-mcp statistics for ${DATE}..."
 
 # Fetch a JSON document; print {} when the request fails or the body is not
 # JSON, so an outage of one source leaves its cells "n/a" instead of stopping
-# the report.
+# the report. With a second argument, also save the result under that name in
+# WORK_DIR. curl retries timeouts, 429 and 5xx responses.
 fetch_json() {
     local body
-    body=$(curl -sf "$1") || body=""
-    if [ -n "$body" ] && echo "$body" | jq -e . > /dev/null 2>&1; then
-        echo "$body"
-    else
-        echo '{}'
+    body=$(curl -sf --retry 3 --retry-delay "$RETRY_DELAY" "$1") || body=""
+    if [ -z "$body" ] || ! echo "$body" | jq -e . > /dev/null 2>&1; then
+        body='{}'
     fi
+    if [ -n "$2" ]; then
+        echo "$body" > "${WORK_DIR}/$2"
+    fi
+    echo "$body"
 }
 
 # Get repo info
@@ -65,13 +73,14 @@ TOTAL_PRS=$(gh pr list -R homeassistant-ai/ha-mcp --state all --json number --jq
 
 # Get PyPI stats
 echo "Fetching PyPI stats..."
-PYPI_JSON=$(fetch_json "https://pypi.org/pypi/ha-mcp/json")
+PYPI_JSON=$(fetch_json "https://pypi.org/pypi/ha-mcp/json" pypi.json)
 CURRENT_VERSION=$(echo "$PYPI_JSON" | jq -r '.info.version // "n/a"')
 PYPI_RELEASES=$(echo "$PYPI_JSON" | jq -r 'if .releases then (.releases | keys | length) else "n/a" end')
 
-# PyPI downloads (may be rate limited)
-PYPI_DOWNLOADS="Check pypistats.org manually if rate limited"
-PYPI_OVERALL=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/overall?mirrors=false")
+# Downloads in pypistats' rolling window of daily counts (about 180 days). This
+# is not an all-time total; stats.csv derives that as pypi_downloads_total.
+PYPI_DOWNLOADS="n/a"
+PYPI_OVERALL=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/overall?mirrors=false" pypistats_overall.json)
 if echo "$PYPI_OVERALL" | jq -e '.data' > /dev/null 2>&1; then
     PYPI_DOWNLOADS=$(echo "$PYPI_OVERALL" | jq '[.data[].downloads] | add')
 fi
@@ -82,7 +91,7 @@ PYPI_LAST_MONTH=$(echo "$PYPI_RECENT" | jq -r '.data.last_month // "n/a"')
 
 # Downloads per operating system over the last 30 days with data. macOS and
 # Windows downloads come from desktop uvx installs.
-PYPI_SYSTEM=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/system")
+PYPI_SYSTEM=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/system" pypistats_system.json)
 pypi_os_share() {
     echo "$PYPI_SYSTEM" | jq -r --arg os "$1" '
         (.data // []) as $rows
@@ -104,7 +113,6 @@ WEEK_UNIQUE_VISITORS=$(echo "$VIEWS_DATA" | jq '[.views[-7:][].uniques] | add //
 
 # Fetch GHCR download counts
 echo "Fetching GHCR download counts..."
-SCRIPT_DIR="$(dirname "$0")"
 if [ -x "$SCRIPT_DIR/fetch-ghcr-stats.sh" ]; then
     GHCR_JSON=$("$SCRIPT_DIR/fetch-ghcr-stats.sh" --json 2>/dev/null || echo "{}")
     GHCR_HA_MCP=$(echo "$GHCR_JSON" | jq -r '."ha-mcp" // "TODO"' | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')
@@ -120,7 +128,19 @@ else
     GHCR_DEV_AMD64="TODO"
     GHCR_DEV_AARCH64="TODO"
     GHCR_TOTAL="TODO"
+    GHCR_JSON="{}"
 fi
+echo "$GHCR_JSON" | jq . > "${WORK_DIR}/ghcr.json" 2>/dev/null || echo '{}' > "${WORK_DIR}/ghcr.json"
+
+jq -n --argjson stars "${STARS:-null}" --argjson forks "${FORKS:-null}" \
+    --argjson open_issues "${OPEN_ISSUES:-null}" \
+    --argjson clones "${TOTAL_CLONES:-null}" --argjson cloners "${UNIQUE_CLONERS:-null}" \
+    --argjson views "${TOTAL_VIEWS:-null}" --argjson visitors "${UNIQUE_VISITORS:-null}" \
+    --argjson binary "${BINARY_DOWNLOADS:-null}" \
+    '{stars: $stars, forks: $forks, open_issues: $open_issues,
+      clones_14d: $clones, unique_cloners_14d: $cloners,
+      views_14d: $views, unique_visitors_14d: $visitors,
+      binary_downloads: $binary}' > "${WORK_DIR}/github.json"
 
 # Home Assistant analytics (opted-in installations only)
 # The app store slug prefix is the first 8 hex digits of sha1(repository URL):
@@ -128,9 +148,9 @@ fi
 # with ".git". Forks have other prefixes and are not counted.
 echo "Fetching Home Assistant analytics..."
 HA_ANALYTICS=https://analytics.home-assistant.io
-HA_DATA=$(fetch_json "${HA_ANALYTICS}/data.json")
-HA_CUSTOM=$(fetch_json "${HA_ANALYTICS}/custom_integrations.json")
-HA_ADDONS=$(fetch_json "${HA_ANALYTICS}/addons.json")
+HA_DATA=$(fetch_json "${HA_ANALYTICS}/data.json" ha_data.json)
+HA_CUSTOM=$(fetch_json "${HA_ANALYTICS}/custom_integrations.json" ha_custom.json)
+HA_ADDONS=$(fetch_json "${HA_ANALYTICS}/addons.json" ha_addons.json)
 
 HA_UPDATED=$(echo "$HA_DATA" | jq -r 'if .current.last_updated then (.current.last_updated / 1000 | floor | todate | .[:10]) else "n/a" end')
 HA_REPORTING=$(echo "$HA_DATA" | jq -r '.current.reports_integrations // "n/a"')
@@ -191,7 +211,7 @@ cat > "$OUTPUT_FILE" << EOF
 
 | Period | Downloads |
 |--------|-----------|
-| Total (since inception) | ${PYPI_DOWNLOADS} |
+| pypistats window (last ~180 days) | ${PYPI_DOWNLOADS} |
 | Last 7 days | ${PYPI_LAST_WEEK} |
 | Last 30 days | ${PYPI_LAST_MONTH} |
 
@@ -281,6 +301,14 @@ EOF
 echo ""
 echo "Stats written to: ${OUTPUT_FILE}"
 
+# A failure here must not lose the report written above: note it, finish, and
+# exit non-zero at the end so the workflow still commits the report.
+CSV_STATUS=0
+python3 "${SCRIPT_DIR}/stats_csv.py" "$WORK_DIR" "${SCRIPT_DIR}/stats.csv" "$DATE" || CSV_STATUS=$?
+if [ -f "${SCRIPT_DIR}/chart.py" ]; then
+    python3 "${SCRIPT_DIR}/chart.py" "${SCRIPT_DIR}/stats.csv" "${SCRIPT_DIR}/chart.svg" || CSV_STATUS=$?
+fi
+
 if [ "$GHCR_HA_MCP" == "TODO" ]; then
     echo ""
     echo "⚠️  GHCR download counts could not be fetched automatically."
@@ -290,3 +318,5 @@ else
     echo ""
     echo "✅ GHCR download counts fetched successfully!"
 fi
+
+exit "$CSV_STATUS"
