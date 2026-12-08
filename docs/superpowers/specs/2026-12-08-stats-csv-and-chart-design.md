@@ -101,8 +101,9 @@ Three panels stacked on one time axis, a vertical grid line at every month,
 normal (linear) axes, direct labels at line ends:
 
 1. Installs per method: component, app, Webhook Proxy app, Core `mcp_server`.
-2. PyPI downloads per week as a stacked area: Linux, macOS, Windows. The top
-   edge is the weekly total.
+2. PyPI downloads per week as a stacked area: Linux, macOS, Windows. Downloads
+   with no reported system (about 1%) are not drawn; the end label shows the
+   weekly total.
 3. GitHub stars.
 
 Drawn by `chart.py` from `stats.csv` after the row is added. The workflow

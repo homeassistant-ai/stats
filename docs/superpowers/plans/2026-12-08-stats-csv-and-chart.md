@@ -6,7 +6,7 @@
 
 **Architecture:** `collect-stats.sh` keeps fetching and writing the Markdown report, and also saves every fetched JSON document into a work directory. Python scripts (stdlib plus matplotlib) turn that directory into a CSV row, rebuild PyPI weeks from pypistats daily counts, and draw the chart. Tests run offline against fixture files.
 
-**Tech Stack:** bash, curl, jq, Python 3.12 (ubuntu-latest), matplotlib, pytest.
+**Tech Stack:** bash, curl, jq, Python 3.14 (same as ha-mcp), matplotlib, pytest.
 
 **Spec:** `docs/superpowers/specs/2026-12-08-stats-csv-and-chart-design.md`
 
@@ -54,7 +54,7 @@
 - [ ] **Step 1: Write the failing tests** in `tests/test_stats_csv.py`:
   - `test_week_end_is_previous_sunday`: `last_complete_week_end(date(2026,12,8)) == date(2026,12,6)`; `last_complete_week_end(date(2026,12,7)) == date(2026,12,6)`.
   - `test_incomplete_week_is_empty_not_a_false_dip`: daily rows for 6 of the 7 days return `None`; all 7 return per-OS sums and `total` including `null`/`other` categories.
-  - `test_age_groups_follow_release_age`: versions `{"9.4.0": 10, "9.2.0": 5, "8.7.0": 3, "1.2.3": 2, "9.5.0": 1}`, released `{"9.4.0": 2026-12-03, "9.2.0": 2026-09-01, "8.7.0": 2026-06-01, "1.2.3": 2025-12-01}` (9.5.0 absent), run 2026-12-08, `min_version=(9,0,0)` gives `(10, 5, 0)`; with `min_version=None` gives `(10, 5, 5)`.
+  - `test_age_groups_follow_release_age`: versions `{"9.4.0": 10, "9.2.0": 5, "8.7.0": 3, "1.2.3": 2, "9.5.0": 1}`, released `{"9.4.0": 2026-12-03, "9.2.0": 2026-10-01, "8.7.0": 2026-06-01, "1.2.3": 2025-12-01}` (9.5.0 absent), run 2026-12-08, `min_version=(9,0,0)` gives `(10, 5, 0)`; with `min_version=None` gives `(10, 5, 5)`.
   - `test_row_from_fixture_inputs`: `build_row(fixtures, date(2026,12,8))` has `component_total == "30777"`, `app_total` equal to the two app slugs summed, `core_mcp_server == "62135"`, and every key of `COLUMNS`.
   - `test_unavailable_source_leaves_cells_empty`: an inputs dir without `ha_*.json` gives `""` for every Home Assistant column and still fills `stars`.
   - `test_same_date_replaces_row`: `upsert_row` with an existing `2026-12-08` row returns one row for that date carrying the new values.
@@ -80,7 +80,7 @@
 
 - [ ] **Step 1:** In `collect-stats.sh`, have `fetch_json` take an optional output name and save the body (or `{}`) into `$WORK_DIR`; write `github.json` with `jq -n` from the values the script already holds; save `ghcr.json` from `GHCR_JSON`. Fetch `pypistats_system.json` once and reuse it for the report's OS split.
 - [ ] **Step 2:** Add `--retry 3 --retry-delay 30` to the pypistats calls in `fetch_json` (curl retries 429 and 5xx). Rename the report row "Total (since inception)" to "pypistats window (last ~180 days)" and drop the now-wrong fallback text "Check pypistats.org manually if rate limited" in favour of `n/a`.
-- [ ] **Step 3:** In `collect-stats.yml`: `actions/setup-python` with 3.12, `pip install -r requirements.txt`, and `git add "${DATE}.md" stats.csv chart.svg` (ignore a missing `chart.svg`). `test.yml`: on `pull_request`, same setup, `python3 -m pytest -q`.
+- [ ] **Step 3:** In `collect-stats.yml`: `actions/setup-python` with 3.14, `pip install -r requirements.txt`, and `git add "${DATE}.md" stats.csv chart.svg` (ignore a missing `chart.svg`). `test.yml`: on `pull_request`, same setup, `python3 -m pytest -q`.
 - [ ] **Step 4: Verify.** `STATS_WORK_DIR=$(mktemp -d) ./collect-stats.sh` writes the report and a `stats.csv` with a header and one filled row; run it again and `stats.csv` still has one row for today. Point the pypistats URL at `http://127.0.0.1:9` and confirm the run still exits 0 with empty PyPI cells. Serve a 429 from a local `python3 -m http.server`-style stub and confirm curl retries (three extra requests in the stub's log), then remove the stub.
 - [ ] **Step 5: Commit** `feat: write stats.csv from the weekly job`.
 

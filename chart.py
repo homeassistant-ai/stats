@@ -23,7 +23,7 @@ BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
 
 INSTALLS = [
     ("core_mcp_server", "Core mcp_server", VIOLET),
-    ("component_total", "Integration", ORANGE),
+    ("component_total", "ha_mcp_tools (server or File & YAML)", ORANGE),
     ("app_total", "App", BLUE),
     ("proxy", "Webhook Proxy app", AQUA),
 ]
@@ -91,8 +91,8 @@ def _draw_installs(ax, rows: list[dict[str, str]]) -> None:
                 markeredgecolor=SURFACE, markeredgewidth=2)
         _end_label(ax, xs[-1], ys[-1], f"{name}  {ys[-1]:,}")
     _style(ax, "Installs per method",
-           "Opted-in Home Assistant installs; the integration count includes "
-           "File & YAML Tools-only installs")
+           "Opted-in Home Assistant installs; ha_mcp_tools counts the in-process "
+           "server and File & YAML Tools-only setups together")
 
 
 def _draw_pypi(ax, rows: list[dict[str, str]]) -> None:

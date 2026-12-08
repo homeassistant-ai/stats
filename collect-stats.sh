@@ -17,8 +17,13 @@ DATE=$(date +%Y-%m-%d)
 SCRIPT_DIR="$(dirname "$0")"
 OUTPUT_FILE="${SCRIPT_DIR}/${DATE}.md"
 # Every fetched JSON document is saved here for stats_csv.py.
-WORK_DIR="${STATS_WORK_DIR:-$(mktemp -d)}"
-mkdir -p "$WORK_DIR"
+if [ -n "$STATS_WORK_DIR" ]; then
+    WORK_DIR="$STATS_WORK_DIR"
+    mkdir -p "$WORK_DIR"
+else
+    WORK_DIR=$(mktemp -d)
+    trap 'rm -rf "$WORK_DIR"' EXIT
+fi
 RETRY_DELAY="${STATS_RETRY_DELAY:-30}"
 
 echo "Collecting ha-mcp statistics for ${DATE}..."

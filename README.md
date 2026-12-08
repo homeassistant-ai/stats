@@ -61,18 +61,22 @@ Notes for reading the data:
   list counts in no age column, and neither do integration versions below
   9.0.0 (numbered separately before the integration joined the server's
   release cycle), so the three columns can add up to less than the total.
-- The age columns start on 2026-12-15; earlier rows come from the weekly
-  reports, which did not record them.
+- Rows converted from the weekly reports by `backfill.py` have empty age
+  columns, because the reports did not record them.
 - GHCR counts include pulls by CI and are rounded on the packages page, so
   they are not charted.
-- In the `.md` reports before 2026-12-15, "Total (since inception)" is the
-  pypistats window count, not an all-time total. `pypi_downloads_total`
-  holds the corrected figure; the reports are kept as recorded.
+- In the `.md` reports, the row "Total (since inception)" is the pypistats
+  window count, not an all-time total (newer reports label it "pypistats
+  window"). `pypi_downloads_total` holds the corrected figure; the reports are
+  kept as recorded.
 - `pypi_downloads_week` includes downloads with no reported operating system
   (about 1%), so it is slightly more than the three OS columns added up.
 - pypistats keeps about 180 days of daily counts. Weekly columns of earlier
   rows that are empty are filled by later runs while the data still covers
-  the week; weekly columns start in June 2026.
+  the week; weekly columns start in June 2026. `pypi_downloads_window` and
+  `pypi_downloads_total` of a run where pypistats failed stay empty.
+- GHCR columns hold what the collection script read from the packages page.
+  A count entered by hand in a `.md` report does not reach `stats.csv`.
 
 ## Collecting Stats
 
