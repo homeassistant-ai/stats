@@ -29,7 +29,7 @@ echo "Collecting ha-mcp statistics for ${DATE}..."
 # WORK_DIR. curl retries timeouts, 429 and 5xx responses.
 fetch_json() {
     local body
-    body=$(curl -sf --retry 3 --retry-delay "$RETRY_DELAY" "$1") || body=""
+    body=$(curl -sf --max-time 60 --retry 3 --retry-delay "$RETRY_DELAY" "$1") || body=""
     if [ -z "$body" ] || ! echo "$body" | jq -e . > /dev/null 2>&1; then
         body='{}'
     fi
@@ -65,7 +65,8 @@ REFERRERS=$(gh api repos/homeassistant-ai/ha-mcp/traffic/popular/referrers \
 # Get release info
 echo "Fetching release stats..."
 TOTAL_RELEASES=$(gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '. | length' | paste -sd+ | bc)
-BINARY_DOWNLOADS=$(gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '[.[].assets[].download_count] | add')
+# --jq runs once per page, so sum the per-asset counts across pages here.
+BINARY_DOWNLOADS=$(gh api repos/homeassistant-ai/ha-mcp/releases --paginate --jq '.[].assets[].download_count' | jq -s 'add // 0')
 
 # Get issue/PR counts
 TOTAL_ISSUES=$(gh issue list -R homeassistant-ai/ha-mcp --state all --json number --jq 'length')
@@ -132,11 +133,16 @@ else
 fi
 echo "$GHCR_JSON" | jq . > "${WORK_DIR}/ghcr.json" 2>/dev/null || echo '{}' > "${WORK_DIR}/ghcr.json"
 
-jq -n --argjson stars "${STARS:-null}" --argjson forks "${FORKS:-null}" \
-    --argjson open_issues "${OPEN_ISSUES:-null}" \
-    --argjson clones "${TOTAL_CLONES:-null}" --argjson cloners "${UNIQUE_CLONERS:-null}" \
-    --argjson views "${TOTAL_VIEWS:-null}" --argjson visitors "${UNIQUE_VISITORS:-null}" \
-    --argjson binary "${BINARY_DOWNLOADS:-null}" \
+# A value that is not a single number becomes null, so a bad API answer
+# leaves its cell empty instead of stopping the script.
+num() {
+    jq -n --arg v "$1" '$v | tonumber? // null'
+}
+jq -n --argjson stars "$(num "$STARS")" --argjson forks "$(num "$FORKS")" \
+    --argjson open_issues "$(num "$OPEN_ISSUES")" \
+    --argjson clones "$(num "$TOTAL_CLONES")" --argjson cloners "$(num "$UNIQUE_CLONERS")" \
+    --argjson views "$(num "$TOTAL_VIEWS")" --argjson visitors "$(num "$UNIQUE_VISITORS")" \
+    --argjson binary "$(num "$BINARY_DOWNLOADS")" \
     '{stars: $stars, forks: $forks, open_issues: $open_issues,
       clones_14d: $clones, unique_cloners_14d: $cloners,
       views_14d: $views, unique_visitors_14d: $visitors,

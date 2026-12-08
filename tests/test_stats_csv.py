@@ -153,9 +153,11 @@ def test_total_skips_rows_without_window_value():
 def test_failed_run_is_repaired_by_next_daily_data():
     # A run that hit a pypistats rate limit is filled in by the next run.
     blank = dict.fromkeys(COLUMNS, "")
-    rows = [{**blank, "date": "2026-11-24"}, {**blank, "date": "2026-12-08"}]
-    daily = _daily(date(2026, 11, 30), 7, {"Linux": 5, "Darwin": 1, "Windows": 1})
-    assert fill_pypi_weeks(rows, daily) == 1
+    rows = [{**blank, "date": "2026-11-24"}, {**blank, "date": "2026-12-01"},
+            {**blank, "date": "2026-12-08"}]
+    daily = _daily(date(2026, 11, 23), 14, {"Linux": 5, "Darwin": 1, "Windows": 1})
+    assert fill_pypi_weeks(rows, daily) == 2
     assert rows[0]["pypi_downloads_week"] == ""
     assert rows[1]["pypi_downloads_week"] == "49"
     assert rows[1]["pypi_week_macos"] == "7"
+    assert rows[2]["pypi_downloads_week"] == "49"
