@@ -49,7 +49,8 @@ Columns, in order:
 - `date`
 - GitHub: `stars`, `forks`, `open_issues`, `clones_14d`, `unique_cloners_14d`,
   `views_14d`, `unique_visitors_14d`, `binary_downloads`
-- PyPI: `pypi_current_version`, `pypi_releases`, `pypi_downloads_180d`,
+- PyPI: `pypi_current_version`, `pypi_releases`, `pypi_downloads_window`,
+  `pypi_downloads_total`,
   `pypi_downloads_week`, `pypi_week_linux`, `pypi_week_macos`,
   `pypi_week_windows`
 - GHCR: `ghcr_server`, `ghcr_app_amd64`, `ghcr_app_aarch64`
@@ -60,15 +61,35 @@ Columns, in order:
 
 Age columns count installs by the age of the release they run, on the run
 date, using each release's PyPI upload date. A version that PyPI does not list
-counts in no age column, so the three may sum to less than the total.
+counts in no age column, so the three may sum to less than the total. The
+component numbered its versions separately before 9.0.0 (server and component
+release in lockstep since then), so component versions below 9.0.0 also count
+in no age column.
+
+A second run on the same date replaces that date's row.
 
 `pypi_downloads_week` and the per-OS columns cover the last complete Monday to
 Sunday week, summed from pypistats daily counts.
 
 ### PyPI corrections
 
-- The report's "Total (since inception)" is a sum over pypistats' 180-day
-  window. Rename it "Last 180 days".
+- The report's "Total (since inception)" is a sum over pypistats' rolling
+  window of daily counts (181 days when measured on 2026-12-08), not a total.
+  Rename it "pypistats window (last ~180 days)"; the CSV stores it as
+  `pypi_downloads_window`.
+- `pypi_downloads_total` is the real all-time total, derived from the history:
+  total on run date D = window count on D + total at the end of the day
+  before D's window starts. That earlier total is read from the CSV,
+  interpolated linearly between the two nearest rows that have a total, and is
+  0 before the first release (2025-11-06). The column is recomputed for every
+  row on every run, so the backfilled history is corrected the same way.
+  Reports up to early May 2026 need no correction (the package was younger
+  than the window); later ones under-count by roughly 12% by December 2026.
+- Corrected numbers live in `stats.csv` only. The archived weekly `.md`
+  reports stay as recorded; the README says their PyPI figure before this
+  change is the window count.
+- The first report (2025-12-08) recorded an approximate `~26,000` from
+  another source; values written with `~` are treated as unavailable.
 - Each pypistats call retries with a pause before falling back to empty.
 - Each run also fills the PyPI weekly columns of earlier rows that are empty,
   for weeks pypistats' daily data still covers, so a failed run is repaired
