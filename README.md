@@ -77,8 +77,8 @@ Notes for reading the data:
   tools, which pypistats leaves out. Home Assistant Core installed in a Python
   virtual environment runs on glibc, so its downloads count as standalone; an
   Alpine container running `uvx` counts as Home Assistant. The chart's PyPI
-  panel stacks the musl and standalone columns. A week with no run has no row,
-  so it shows as a gap.
+  panel stacks the musl and standalone columns. It draws through a week with
+  no run, and leaves a gap at a row whose cells are empty.
 - `component_total` includes installs that use only the File & YAML Tools
   entry next to an external server, so it is not the number of in-process
   server users.

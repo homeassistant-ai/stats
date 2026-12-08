@@ -45,7 +45,8 @@ def test_dev_channel_is_a_dashed_line_not_a_layer(tmp_path):
 
 
 def test_gap_week_is_not_bridged(tmp_path):
-    # A week pypistats missed must show as a gap, not as a band drawn across it.
+    # A week whose data is missing must show as a gap, not as a band drawn
+    # across it.
     runs = _pypi_segments(ROWS)
     assert [[r["date"] for r in run] for run in runs] == [
         ["2026-11-03", "2026-11-10"], ["2026-11-24", "2026-12-01"]]
@@ -53,3 +54,11 @@ def test_gap_week_is_not_bridged(tmp_path):
     pypi_axes = fig.axes[1]
     areas = [c for c in pypi_axes.collections if isinstance(c, PolyCollection)]
     assert len(areas) == 2 * len(runs)
+
+
+def test_week_without_a_run_is_drawn_through(tmp_path):
+    # A week the job did not run has no row; the panel must not show it as a
+    # missing-data gap.
+    rows = [r for r in ROWS if r["date"] != "2026-11-17"]
+    assert [[r["date"] for r in run] for run in _pypi_segments(rows)] == [
+        ["2026-11-03", "2026-11-10", "2026-11-24", "2026-12-01"]]

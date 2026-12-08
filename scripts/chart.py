@@ -40,7 +40,8 @@ def _week_end(row: dict[str, str]) -> date:
 def _pypi_segments(
     rows: list[dict[str, str]], column: str = "pypi_week_musl"
 ) -> list[list[dict]]:
-    """Runs of rows whose PyPI weeks follow each other without a missing week."""
+    """Runs of rows with the PyPI column filled. A row whose cell is empty
+    (the data was unavailable) ends a run; a week with no row does not."""
     runs: list[list[dict]] = []
     previous: date | None = None
     for row in sorted(rows, key=lambda r: r["date"]):
@@ -50,7 +51,7 @@ def _pypi_segments(
         if not row[column]:
             previous = None
             continue
-        if previous is not None and week_end - previous == timedelta(days=7):
+        if previous is not None:
             runs[-1].append(row)
         else:
             runs.append([row])
