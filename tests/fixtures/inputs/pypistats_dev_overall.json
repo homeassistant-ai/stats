@@ -1,0 +1,81 @@
+{
+  "data": [
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-23",
+      "downloads": 1048
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-24",
+      "downloads": 673
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-25",
+      "downloads": 598
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-26",
+      "downloads": 708
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-27",
+      "downloads": 1772
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-28",
+      "downloads": 1498
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-29",
+      "downloads": 1537
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-11-30",
+      "downloads": 1056
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-01",
+      "downloads": 600
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-02",
+      "downloads": 2171
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-03",
+      "downloads": 1283
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-04",
+      "downloads": 2726
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-05",
+      "downloads": 1064
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-06",
+      "downloads": 864
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-07",
+      "downloads": 1729
+    }
+  ],
+  "package": "ha-mcp-dev",
+  "type": "overall_downloads"
+}

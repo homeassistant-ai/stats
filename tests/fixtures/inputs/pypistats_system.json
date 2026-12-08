@@ -1,0 +1,306 @@
+{
+  "data": [
+    {
+      "category": "Darwin",
+      "date": "2026-11-23",
+      "downloads": 401
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-24",
+      "downloads": 333
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-25",
+      "downloads": 1167
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-26",
+      "downloads": 2502
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-27",
+      "downloads": 1115
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-28",
+      "downloads": 978
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-29",
+      "downloads": 845
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-11-30",
+      "downloads": 748
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-01",
+      "downloads": 866
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-02",
+      "downloads": 1365
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-03",
+      "downloads": 4112
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-04",
+      "downloads": 3010
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-05",
+      "downloads": 1030
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-06",
+      "downloads": 721
+    },
+    {
+      "category": "Darwin",
+      "date": "2026-12-07",
+      "downloads": 585
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-23",
+      "downloads": 8027
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-24",
+      "downloads": 27871
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-25",
+      "downloads": 20297
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-26",
+      "downloads": 32331
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-27",
+      "downloads": 19953
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-28",
+      "downloads": 14821
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-29",
+      "downloads": 12739
+    },
+    {
+      "category": "Linux",
+      "date": "2026-11-30",
+      "downloads": 9671
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-01",
+      "downloads": 7318
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-02",
+      "downloads": 10989
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-03",
+      "downloads": 53394
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-04",
+      "downloads": 29975
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-05",
+      "downloads": 20732
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-06",
+      "downloads": 15812
+    },
+    {
+      "category": "Linux",
+      "date": "2026-12-07",
+      "downloads": 15073
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-23",
+      "downloads": 454
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-24",
+      "downloads": 369
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-25",
+      "downloads": 772
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-26",
+      "downloads": 2499
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-27",
+      "downloads": 1252
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-28",
+      "downloads": 954
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-29",
+      "downloads": 887
+    },
+    {
+      "category": "Windows",
+      "date": "2026-11-30",
+      "downloads": 729
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-01",
+      "downloads": 715
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-02",
+      "downloads": 998
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-03",
+      "downloads": 3697
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-04",
+      "downloads": 2370
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-05",
+      "downloads": 1107
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-06",
+      "downloads": 731
+    },
+    {
+      "category": "Windows",
+      "date": "2026-12-07",
+      "downloads": 553
+    },
+    {
+      "category": "null",
+      "date": "2026-11-23",
+      "downloads": 42
+    },
+    {
+      "category": "null",
+      "date": "2026-11-24",
+      "downloads": 21
+    },
+    {
+      "category": "null",
+      "date": "2026-11-25",
+      "downloads": 123
+    },
+    {
+      "category": "null",
+      "date": "2026-11-26",
+      "downloads": 59
+    },
+    {
+      "category": "null",
+      "date": "2026-11-27",
+      "downloads": 142
+    },
+    {
+      "category": "null",
+      "date": "2026-11-28",
+      "downloads": 43
+    },
+    {
+      "category": "null",
+      "date": "2026-11-29",
+      "downloads": 52
+    },
+    {
+      "category": "null",
+      "date": "2026-11-30",
+      "downloads": 36
+    },
+    {
+      "category": "null",
+      "date": "2026-12-01",
+      "downloads": 45
+    },
+    {
+      "category": "null",
+      "date": "2026-12-02",
+      "downloads": 52
+    },
+    {
+      "category": "null",
+      "date": "2026-12-03",
+      "downloads": 149
+    },
+    {
+      "category": "null",
+      "date": "2026-12-04",
+      "downloads": 169
+    },
+    {
+      "category": "null",
+      "date": "2026-12-05",
+      "downloads": 71
+    },
+    {
+      "category": "null",
+      "date": "2026-12-06",
+      "downloads": 165
+    },
+    {
+      "category": "null",
+      "date": "2026-12-07",
+      "downloads": 72
+    }
+  ],
+  "package": "ha-mcp",
+  "type": "system_downloads"
+}
