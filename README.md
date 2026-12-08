@@ -58,6 +58,15 @@ Notes for reading the data:
 - Home Assistant analytics counts opted-in installations only. The app counts
   add the official repository's two app store IDs (`81f33d0f` and
   `a634b1cd`); forks are not counted.
+- Standalone installs are not counted as installs: a Docker container run
+  outside Home Assistant (for example on k3s or a NAS) or a `uvx`/`pip` install
+  never reports to Home Assistant analytics. Their only traces are GHCR pulls
+  and PyPI downloads, which also count other traffic.
+- PyPI downloads are not `uvx` installs. The Marketplace integration pins an
+  exact `ha-mcp` version in its requirements, and Home Assistant downloads it
+  from PyPI whenever the installed version does not match: on a first install
+  and on each update to a new release. Those downloads count as Linux. The app
+  and the Docker images are built from source and do not download it.
 - `component_total` includes installs that use only the File & YAML Tools
   entry next to an external server, so it is not the number of in-process
   server users.
@@ -79,7 +88,8 @@ Notes for reading the data:
   several times a day and a download is one fetch of one version, so dev
   downloads per user are much higher than stable ones.
 - `pypi_downloads_week` includes downloads with no reported operating system
-  (about 1%), so it is slightly more than the three OS columns added up.
+  (about 1%), so it is slightly more than the three OS columns added up. The
+  chart stacks only the three OS columns.
 - pypistats keeps about 180 days of daily counts. Weekly columns of earlier
   rows that are empty are filled by later runs while the data still covers
   the week; weekly columns start in June 2026. `pypi_downloads_window` and
