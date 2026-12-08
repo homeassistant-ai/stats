@@ -7,8 +7,8 @@ from stats_csv import COLUMNS
 def _row(day: str, week: str = "", **values: str) -> dict[str, str]:
     row = {**dict.fromkeys(COLUMNS, ""), "date": day, **values}
     if week:
-        row.update(pypi_downloads_week=week, pypi_week_linux=week,
-                   pypi_week_macos="0", pypi_week_windows="0")
+        row.update(pypi_downloads_week=week, pypi_week_musl=week,
+                   pypi_week_standalone="0", pypi_week_other="0")
     return row
 
 
@@ -38,7 +38,7 @@ def test_dev_channel_is_a_dashed_line_not_a_layer(tmp_path):
     fig = draw(rows, tmp_path / "chart.svg")
     pypi_axes = fig.axes[1]
     areas = [c for c in pypi_axes.collections if isinstance(c, PolyCollection)]
-    assert len(areas) == 3 * len(_pypi_segments(ROWS))
+    assert len(areas) == 2 * len(_pypi_segments(ROWS))
     dashed = [line for line in pypi_axes.get_lines() if line.get_linestyle() == "--"]
     assert len(dashed) == 1
     assert "Dev channel" in (tmp_path / "chart.svg").read_text()
@@ -52,4 +52,4 @@ def test_gap_week_is_not_bridged(tmp_path):
     fig = draw(ROWS, tmp_path / "chart.svg")
     pypi_axes = fig.axes[1]
     areas = [c for c in pypi_axes.collections if isinstance(c, PolyCollection)]
-    assert len(areas) == 3 * len(runs)
+    assert len(areas) == 2 * len(runs)

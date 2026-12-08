@@ -12,9 +12,11 @@ from stats_csv import (
     fill_pypi_totals,
     fill_pypi_weeks,
     last_complete_week_end,
+    main,
     read_rows,
     upsert_row,
     weekly_by_os,
+    weekly_by_source,
     write_rows,
 )
 
@@ -80,6 +82,10 @@ def test_row_from_fixture_inputs():
     assert int(row["pypi_downloads_week"]) >= int(row["pypi_week_linux"]) > 0
     # ha-mcp-dev is a separate PyPI package; its week is counted on its own.
     assert row["pypi_dev_downloads_week"] == "9764"
+    # ClickPy splits the same week into Home Assistant, standalone and other.
+    assert row["pypi_week_musl"] == "139813"
+    assert row["pypi_week_standalone"] == "26632"
+    assert row["pypi_week_other"] == "6180"
     groups = [int(row[f"component_age_{g}"]) for g in ("0_30", "31_90", "over_90")]
     assert 0 < sum(groups) <= int(row["component_total"])
 
@@ -199,3 +205,43 @@ def test_failed_run_is_repaired_by_next_daily_data():
     dev_daily = _daily(date(2026, 11, 23), 14, {"without_mirrors": 2})
     assert fill_pypi_weeks(rows, dev_daily, DEV_WEEK_COLUMNS) == 2
     assert rows[1]["pypi_dev_downloads_week"] == "14"
+
+
+def _source_daily(start: date, days: int, entries: list[tuple[str, str, str, int]]) -> list[dict]:
+    return [{"date": (start + timedelta(days=i)).isoformat(), "system": system,
+             "libc": libc, "ci": ci, "downloads": n}
+            for i in range(days) for system, libc, ci, n in entries]
+
+
+def test_ci_and_unknown_systems_are_not_counted_as_users():
+    # CI runners, mirrors and downloads with no system must not inflate the
+    # Home Assistant or standalone layers.
+    daily = _source_daily(date(2026, 11, 30), 7, [
+        ("Linux", "musl", "false", 10),    # Home Assistant
+        ("Linux", "glibc", "false", 3),    # standalone Linux
+        ("Darwin", "", "false", 2),        # standalone macOS
+        ("Windows", "", "unknown", 1),     # standalone Windows, older data
+        ("Linux", "musl", "true", 5),      # CI
+        ("Linux", "", "false", 4),         # Linux, no libc reported
+        ("", "", "false", 6),              # no system reported
+    ])
+    assert weekly_by_source(daily, date(2026, 12, 6)) == {
+        "musl": 70, "standalone": 42, "other": 105}
+    assert weekly_by_source(daily[7:], date(2026, 12, 6)) is None
+
+
+def test_source_weeks_fill_rows_older_than_the_pypistats_window(tmp_path):
+    # ClickPy keeps the full history, so rows from before pypistats' 180 days
+    # get the Home Assistant and standalone columns too.
+    blank = dict.fromkeys(COLUMNS, "")
+    csv_path = tmp_path / "stats.csv"
+    write_rows(csv_path, [{**blank, "date": "2025-12-08"}])
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    daily = _source_daily(date(2025, 12, 1), 7, [("Linux", "musl", "false", 1),
+                                                  ("Darwin", "", "false", 2)])
+    (inputs / "clickpy_daily.json").write_text(json.dumps({"data": daily}))
+    assert main(["stats_csv.py", str(inputs), str(csv_path), "2026-12-08"]) == 0
+    old = read_rows(csv_path)[0]
+    assert (old["pypi_week_musl"], old["pypi_week_standalone"], old["pypi_week_other"]) == (
+        "7", "14", "0")

@@ -99,6 +99,12 @@ fi
 PYPI_RECENT=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/recent")
 # The dev channel is the separate package ha-mcp-dev; saved for stats.csv only.
 fetch_json "https://pypistats.org/api/packages/ha-mcp-dev/overall?mirrors=false" pypistats_dev_overall.json > /dev/null
+
+# Daily downloads by system, C library and CI flag since the first release,
+# from ClickPy (ClickHouse's public copy of PyPI's download data); saved for
+# stats.csv only.
+CLICKPY_QUERY="SELECT toString(date) AS date, system, libc.lib AS libc, toString(ci) AS ci, toUInt32(count()) AS downloads FROM pypi.pypi WHERE project = 'ha-mcp' GROUP BY date, system, libc, ci ORDER BY date FORMAT JSON"
+fetch_json "https://sql-clickhouse.clickhouse.com/?user=demo&query=$(jq -rn --arg q "$CLICKPY_QUERY" '$q|@uri')" clickpy_daily.json > /dev/null
 PYPI_LAST_WEEK=$(echo "$PYPI_RECENT" | jq -r '.data.last_week // "n/a"')
 PYPI_LAST_MONTH=$(echo "$PYPI_RECENT" | jq -r '.data.last_month // "n/a"')
 
