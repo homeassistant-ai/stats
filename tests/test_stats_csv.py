@@ -6,6 +6,7 @@ from pathlib import Path
 import stats_csv
 from stats_csv import (
     COLUMNS,
+    DEV_WEEK_COLUMNS,
     age_buckets,
     build_row,
     fill_pypi_totals,
@@ -74,7 +75,11 @@ def test_row_from_fixture_inputs():
     assert row["stars"] == "8301"
     assert row["ghcr_server"] == "19500000"
     assert int(row["pypi_downloads_window"]) > 0
+    assert row["pypi_window_first_day"] == "2026-06-10"
+    assert row["pypi_window_last_day"] == "2026-12-07"
     assert int(row["pypi_downloads_week"]) >= int(row["pypi_week_linux"]) > 0
+    # ha-mcp-dev is a separate PyPI package; its week is counted on its own.
+    assert row["pypi_dev_downloads_week"] == "9764"
     groups = [int(row[f"component_age_{g}"]) for g in ("0_30", "31_90", "over_90")]
     assert 0 < sum(groups) <= int(row["component_total"])
 
@@ -91,13 +96,15 @@ def test_unavailable_source_leaves_cells_empty(tmp_path):
 
 
 def test_same_date_replaces_row():
-    # A manual rerun on the scheduled day must not leave two rows for one date.
-    old = [{**dict.fromkeys(COLUMNS, ""), "date": d, "stars": "1"}
-           for d in ("2026-12-02", "2026-12-08")]
+    # A manual rerun on the scheduled day must not leave two rows for one date,
+    # and a source that failed on the rerun must not erase what the first run got.
+    old = [{**dict.fromkeys(COLUMNS, ""), "date": d, "stars": "1",
+            "pypi_downloads_window": "100"} for d in ("2026-12-02", "2026-12-08")]
     new = {**dict.fromkeys(COLUMNS, ""), "date": "2026-12-08", "stars": "2"}
     rows = upsert_row(old, new)
     assert [r["date"] for r in rows] == ["2026-12-02", "2026-12-08"]
     assert rows[1]["stars"] == "2"
+    assert rows[1]["pypi_downloads_window"] == "100"
 
 
 def test_first_run_writes_header(tmp_path):
@@ -109,7 +116,8 @@ def test_first_run_writes_header(tmp_path):
     assert read_rows(tmp_path / "missing.csv") == []
 
 
-def _synthetic_history():
+def _synthetic_history(window_days: int = stats_csv.WINDOW_DAYS, lag: int = 1,
+                       record_dates: bool = False):
     first = stats_csv.FIRST_RELEASE
     last_day = date(2026, 12, 7)
     daily = {}
@@ -120,11 +128,16 @@ def _synthetic_history():
     rows, truth = [], {}
     run = first + timedelta(days=7)
     while run <= last_day + timedelta(days=1):
-        window = sum(n for day, n in daily.items()
-                     if run - timedelta(days=stats_csv.WINDOW_DAYS) <= day < run)
-        rows.append({**dict.fromkeys(COLUMNS, ""), "date": run.isoformat(),
-                     "pypi_downloads_window": str(window)})
-        truth[run.isoformat()] = sum(n for day, n in daily.items() if day < run)
+        last = run - timedelta(days=lag)
+        start = last - timedelta(days=window_days - 1)
+        window = sum(n for day, n in daily.items() if start <= day <= last)
+        row = {**dict.fromkeys(COLUMNS, ""), "date": run.isoformat(),
+               "pypi_downloads_window": str(window)}
+        if record_dates:
+            row["pypi_window_first_day"] = start.isoformat()
+            row["pypi_window_last_day"] = last.isoformat()
+        rows.append(row)
+        truth[run.isoformat()] = sum(n for day, n in daily.items() if day <= last)
         run += timedelta(days=7)
     return rows, truth
 
@@ -140,6 +153,16 @@ def test_totals_recover_all_time_downloads_from_window_counts():
     first_pass = [r["pypi_downloads_total"] for r in rows]
     fill_pypi_totals(rows)
     assert [r["pypi_downloads_total"] for r in rows] == first_pass
+
+
+def test_totals_use_the_window_dates_pypistats_reports():
+    # pypistats may lag or change how many days it keeps; the recorded window
+    # dates must win over the assumed 181 days ending the day before the run.
+    rows, truth = _synthetic_history(window_days=170, lag=3, record_dates=True)
+    fill_pypi_totals(rows)
+    for row in rows:
+        assert abs(int(row["pypi_downloads_total"]) - truth[row["date"]]) \
+            <= truth[row["date"]] * 0.005, row["date"]
 
 
 def test_total_skips_rows_without_window_value():
@@ -161,3 +184,6 @@ def test_failed_run_is_repaired_by_next_daily_data():
     assert rows[1]["pypi_downloads_week"] == "49"
     assert rows[1]["pypi_week_macos"] == "7"
     assert rows[2]["pypi_downloads_week"] == "49"
+    dev_daily = _daily(date(2026, 11, 23), 14, {"without_mirrors": 2})
+    assert fill_pypi_weeks(rows, dev_daily, DEV_WEEK_COLUMNS) == 2
+    assert rows[1]["pypi_dev_downloads_week"] == "14"

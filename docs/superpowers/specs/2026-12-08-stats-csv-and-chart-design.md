@@ -66,7 +66,8 @@ component numbered its versions separately before 9.0.0 (server and component
 release in lockstep since then), so component versions below 9.0.0 also count
 in no age column.
 
-A second run on the same date replaces that date's row.
+A second run on the same date updates that date's row; cells it could not
+fill keep their earlier value.
 
 `pypi_downloads_week` and the per-OS columns cover the last complete Monday to
 Sunday week, summed from pypistats daily counts.

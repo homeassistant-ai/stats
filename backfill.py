@@ -14,6 +14,7 @@ from pathlib import Path
 
 from stats_csv import (
     COLUMNS,
+    DEV_WEEK_COLUMNS,
     fill_pypi_totals,
     fill_pypi_weeks,
     read_rows,
@@ -22,6 +23,7 @@ from stats_csv import (
 )
 
 SYSTEM_URL = "https://pypistats.org/api/packages/ha-mcp/system"
+DEV_URL = "https://pypistats.org/api/packages/ha-mcp-dev/overall?mirrors=false"
 
 # (section heading prefix, row label) -> column; the value is the first cell.
 LABELS = {
@@ -81,9 +83,9 @@ def parse_report(md: str, report_date: date) -> dict[str, str]:
     return row
 
 
-def _fetch_daily() -> list[dict]:
+def _fetch_daily(url: str) -> list[dict]:
     try:
-        with urllib.request.urlopen(SYSTEM_URL, timeout=60) as response:
+        with urllib.request.urlopen(url, timeout=60) as response:
             return json.load(response).get("data") or []
     except (OSError, ValueError):
         print("pypistats unavailable; weekly PyPI columns left empty", file=sys.stderr)
@@ -98,7 +100,8 @@ def main(argv: list[str]) -> int:
         report_date = date.fromisoformat(path.stem)
         if report_date.isoformat() not in existing:
             rows = upsert_row(rows, parse_report(path.read_text(), report_date))
-    fill_pypi_weeks(rows, _fetch_daily())
+    fill_pypi_weeks(rows, _fetch_daily(SYSTEM_URL))
+    fill_pypi_weeks(rows, _fetch_daily(DEV_URL), DEV_WEEK_COLUMNS)
     fill_pypi_totals(rows)
     write_rows(csv_path, rows)
     return 0

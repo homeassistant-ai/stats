@@ -9,9 +9,10 @@ dated `YYYY-MM-DD.md` files are the readable weekly reports.
 
 ## stats.csv
 
-One row per run, sorted by date. A second run on the same date replaces that
-date's row. An empty cell means the value was not available. Every value is a
-plain integer except `date` and `pypi_current_version`.
+One row per run, sorted by date. A second run on the same date updates that
+date's row; cells it could not fill keep their earlier value. An empty cell
+means the value was not available. Every value is a plain integer except the
+dates and `pypi_current_version`.
 
 | Column | Meaning | Source |
 |--------|---------|--------|
@@ -26,27 +27,30 @@ plain integer except `date` and `pypi_current_version`.
 | `binary_downloads` | Downloads of all GitHub release assets, all time | GitHub API |
 | `pypi_current_version` | Newest version on PyPI | pypi.org |
 | `pypi_releases` | Number of versions on PyPI | pypi.org |
-| `pypi_downloads_window` | Downloads in pypistats' rolling window of daily counts (the 181 days before the run date) | pypistats.org |
-| `pypi_downloads_total` | All-time downloads, derived: the row's window plus the total at the date 181 days earlier, interpolated between rows; recomputed for every row on every run | derived |
+| `pypi_downloads_window` | Downloads in pypistats' rolling window of daily counts (about 180 days) | pypistats.org |
+| `pypi_window_first_day` | First day in that window, `YYYY-MM-DD` | pypistats.org |
+| `pypi_window_last_day` | Last day in that window, `YYYY-MM-DD` | pypistats.org |
+| `pypi_downloads_total` | All-time downloads up to the window's last day, derived: the window plus the downloads before its first day, interpolated between earlier rows; rows without window dates assume the 181 days before the run date; recomputed for every row on every run | derived |
 | `pypi_downloads_week` | Downloads in the last complete Monday to Sunday week before the run date | pypistats.org daily counts |
 | `pypi_week_linux` | Same week, Linux | pypistats.org daily counts |
 | `pypi_week_macos` | Same week, macOS | pypistats.org daily counts |
 | `pypi_week_windows` | Same week, Windows | pypistats.org daily counts |
+| `pypi_dev_downloads_week` | Same week, downloads of the dev channel package `ha-mcp-dev` | pypistats.org daily counts |
 | `ghcr_server` | Pulls of the `ha-mcp` image, all time | GitHub packages page |
 | `ghcr_app_amd64` | Pulls of the `ha-mcp-addon-amd64` image, all time | GitHub packages page |
 | `ghcr_app_aarch64` | Pulls of the `ha-mcp-addon-aarch64` image, all time | GitHub packages page |
-| `component_total` | Installs of the `ha_mcp_tools` integration, any entry type | Home Assistant analytics |
+| `component_total` | Installs of the `ha_mcp_tools` custom integration (installed from the Marketplace, formerly HACS, or by hand), in-process server and File & YAML Tools entries together | Home Assistant analytics |
 | `component_age_0_30` | Integration installs on a release 0 to 30 days old on the run date | Home Assistant analytics, pypi.org upload dates |
 | `component_age_31_90` | Same, 31 to 90 days old | same |
 | `component_age_over_90` | Same, over 90 days old | same |
-| `app_total` | Installs of the HA-MCP app | Home Assistant analytics |
+| `app_total` | Installs of the Home Assistant MCP Server app (add-on) | Home Assistant analytics |
 | `app_age_0_30` | App installs on a release 0 to 30 days old on the run date | Home Assistant analytics, pypi.org upload dates |
 | `app_age_31_90` | Same, 31 to 90 days old | same |
 | `app_age_over_90` | Same, over 90 days old | same |
-| `app_dev` | Installs of the HA-MCP dev app | Home Assistant analytics |
-| `proxy` | Installs of the Webhook Proxy app | Home Assistant analytics |
+| `app_dev` | Installs of the MCP Server dev app | Home Assistant analytics |
+| `proxy` | Installs of the Nabu Casa - Webhook Proxy for HA MCP app, which gives remote access to the MCP Server app; not a separate install method | Home Assistant analytics |
 | `proxy_dev` | Installs of the Webhook Proxy dev app | Home Assistant analytics |
-| `core_mcp_server` | Installs of Home Assistant Core's `mcp_server` integration | Home Assistant analytics |
+| `core_mcp_server` | Installs of Home Assistant's built-in MCP server integration (`mcp_server`), for comparison | Home Assistant analytics |
 | `ha_reporting_installs` | Home Assistant installations that report their integrations | Home Assistant analytics |
 
 Notes for reading the data:
@@ -62,19 +66,26 @@ Notes for reading the data:
   9.0.0 (numbered separately before the integration joined the server's
   release cycle), so the three columns can add up to less than the total.
 - Rows converted from the weekly reports by `backfill.py` have empty age
-  columns, because the reports did not record them.
+  columns, because the reports did not record them. The 2026-12-08 row's age
+  columns were filled from the analytics data fetched that day.
 - GHCR counts include pulls by CI and are rounded on the packages page, so
   they are not charted.
 - In the `.md` reports, the row "Total (since inception)" is the pypistats
   window count, not an all-time total (newer reports label it "pypistats
   window"). `pypi_downloads_total` holds the corrected figure; the reports are
   kept as recorded.
+- The dev channel is published as the separate package `ha-mcp-dev`, so the
+  other PyPI columns count the stable package only. Dev builds are released
+  several times a day and a download is one fetch of one version, so dev
+  downloads per user are much higher than stable ones.
 - `pypi_downloads_week` includes downloads with no reported operating system
   (about 1%), so it is slightly more than the three OS columns added up.
 - pypistats keeps about 180 days of daily counts. Weekly columns of earlier
   rows that are empty are filled by later runs while the data still covers
   the week; weekly columns start in June 2026. `pypi_downloads_window` and
-  `pypi_downloads_total` of a run where pypistats failed stay empty.
+  `pypi_downloads_total` of a run where pypistats failed stay empty, unless an
+  earlier run on the same date recorded them: a rerun keeps cells it could not
+  fill.
 - GHCR columns hold what the collection script read from the packages page.
   A count entered by hand in a `.md` report does not reach `stats.csv`.
 

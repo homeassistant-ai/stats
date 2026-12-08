@@ -92,6 +92,8 @@ if echo "$PYPI_OVERALL" | jq -e '.data' > /dev/null 2>&1; then
 fi
 
 PYPI_RECENT=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/recent")
+# The dev channel is the separate package ha-mcp-dev; saved for stats.csv only.
+fetch_json "https://pypistats.org/api/packages/ha-mcp-dev/overall?mirrors=false" pypistats_dev_overall.json > /dev/null
 PYPI_LAST_WEEK=$(echo "$PYPI_RECENT" | jq -r '.data.last_week // "n/a"')
 PYPI_LAST_MONTH=$(echo "$PYPI_RECENT" | jq -r '.data.last_month // "n/a"')
 

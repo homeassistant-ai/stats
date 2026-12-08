@@ -32,6 +32,18 @@ def test_chart_draws_with_one_install_point_and_pypi_gaps(tmp_path):
         assert title in svg
 
 
+def test_dev_channel_is_a_dashed_line_not_a_layer(tmp_path):
+    # Dev downloads must not be read as part of the stable total.
+    rows = [{**r, "pypi_dev_downloads_week": "5"} for r in ROWS]
+    fig = draw(rows, tmp_path / "chart.svg")
+    pypi_axes = fig.axes[1]
+    areas = [c for c in pypi_axes.collections if isinstance(c, PolyCollection)]
+    assert len(areas) == 3 * len(_pypi_segments(ROWS))
+    dashed = [line for line in pypi_axes.get_lines() if line.get_linestyle() == "--"]
+    assert len(dashed) == 1
+    assert "Dev channel" in (tmp_path / "chart.svg").read_text()
+
+
 def test_gap_week_is_not_bridged(tmp_path):
     # A week pypistats missed must show as a gap, not as a band drawn across it.
     runs = _pypi_segments(ROWS)

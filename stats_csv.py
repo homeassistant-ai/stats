@@ -14,9 +14,9 @@ COLUMNS = [
     "stars", "forks", "open_issues", "clones_14d", "unique_cloners_14d",
     "views_14d", "unique_visitors_14d", "binary_downloads",
     "pypi_current_version", "pypi_releases", "pypi_downloads_window",
-    "pypi_downloads_total",
+    "pypi_window_first_day", "pypi_window_last_day", "pypi_downloads_total",
     "pypi_downloads_week", "pypi_week_linux", "pypi_week_macos",
-    "pypi_week_windows",
+    "pypi_week_windows", "pypi_dev_downloads_week",
     "ghcr_server", "ghcr_app_amd64", "ghcr_app_aarch64",
     "component_total", "component_age_0_30", "component_age_31_90",
     "component_age_over_90",
@@ -29,13 +29,15 @@ INPUT_FILES = {
     "pypi": "pypi.json",
     "overall": "pypistats_overall.json",
     "system": "pypistats_system.json",
+    "dev_overall": "pypistats_dev_overall.json",
     "ha_data": "ha_data.json",
     "ha_custom": "ha_custom.json",
     "ha_addons": "ha_addons.json",
     "ghcr": "ghcr.json",
 }
 
-# Days of daily counts pypistats keeps, ending the day before the run.
+# Days of daily counts pypistats keeps, ending the day before the run; used
+# for rows that do not record the window's dates.
 WINDOW_DAYS = 181
 FIRST_RELEASE = date(2025, 11, 6)
 
@@ -52,6 +54,8 @@ PYPI_WEEK_COLUMNS = {
     "pypi_week_macos": "macos",
     "pypi_week_windows": "windows",
 }
+# The dev channel is published as the separate package ha-mcp-dev.
+DEV_WEEK_COLUMNS = {"pypi_dev_downloads_week": "total"}
 OS_CATEGORIES = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}
 
 
@@ -161,7 +165,11 @@ def build_row(inputs: Path, run_date: date) -> dict[str, str]:
     overall = _load(inputs, "overall").get("data") or []
     if overall:
         row["pypi_downloads_window"] = str(sum(r["downloads"] for r in overall))
+        days = sorted(r["date"] for r in overall)
+        row["pypi_window_first_day"], row["pypi_window_last_day"] = days[0], days[-1]
     fill_pypi_weeks([row], _load(inputs, "system").get("data") or [])
+    fill_pypi_weeks([row], _load(inputs, "dev_overall").get("data") or [],
+                    DEV_WEEK_COLUMNS)
 
     ghcr = _load(inputs, "ghcr")
     row["ghcr_server"] = _cell(ghcr.get("ha-mcp"))
@@ -207,21 +215,36 @@ def write_rows(path: Path, rows: list[dict[str, str]]) -> None:
 
 
 def upsert_row(rows: list[dict[str, str]], row: dict[str, str]) -> list[dict[str, str]]:
+    """Add row, or merge it into the row with the same date: its non-empty
+    cells win, and cells it could not fill keep their earlier value."""
+    merged = dict(row)
+    for old in rows:
+        if old["date"] == row["date"]:
+            merged = {c: row[c] or old[c] for c in COLUMNS}
     kept = [r for r in rows if r["date"] != row["date"]]
-    return sorted(kept + [row], key=lambda r: r["date"])
+    return sorted(kept + [merged], key=lambda r: r["date"])
 
 
-def fill_pypi_weeks(rows: list[dict[str, str]], daily: list[dict]) -> int:
-    """Fill empty weekly PyPI cells from daily counts; return rows changed."""
+def fill_pypi_weeks(
+    rows: list[dict[str, str]],
+    daily: list[dict],
+    columns: dict[str, str] = PYPI_WEEK_COLUMNS,
+) -> int:
+    """Fill empty weekly PyPI cells from daily counts; return rows changed.
+
+    columns maps each CSV column to a key of weekly_by_os's result; a row is
+    filled when its first column is empty.
+    """
+    first = next(iter(columns))
     changed = 0
     for row in rows:
-        if row["pypi_downloads_week"]:
+        if row[first]:
             continue
         week_end = last_complete_week_end(date.fromisoformat(row["date"]))
         sums = weekly_by_os(daily, week_end)
         if sums is None:
             continue
-        for column, key in PYPI_WEEK_COLUMNS.items():
+        for column, key in columns.items():
             row[column] = str(sums[key])
         changed += 1
     return changed
@@ -230,23 +253,28 @@ def fill_pypi_weeks(rows: list[dict[str, str]], daily: list[dict]) -> int:
 def fill_pypi_totals(rows: list[dict[str, str]]) -> None:
     """Recompute the all-time PyPI total of every row from window counts.
 
-    A row's window holds the WINDOW_DAYS days before its date, so its total
-    is the window plus the total at the date WINDOW_DAYS earlier. That earlier
-    total is interpolated between the rows around it, and is 0 on or before
-    the first release.
+    A row's total is its window count plus the downloads before the window's
+    first day. Those are interpolated between earlier rows' totals, and are 0
+    on or before the first release. Rows without recorded window dates use
+    the WINDOW_DAYS days before their date.
     """
+    # (day, downloads before that day)
     known: list[tuple[date, int]] = [(FIRST_RELEASE, 0)]
     for row in sorted(rows, key=lambda r: r["date"]):
         row["pypi_downloads_total"] = ""
         if not row["pypi_downloads_window"]:
             continue
         run = date.fromisoformat(row["date"])
-        earlier = _total_at(known, run - timedelta(days=WINDOW_DAYS))
+        first = row["pypi_window_first_day"]
+        last = row["pypi_window_last_day"]
+        first_day = date.fromisoformat(first) if first else run - timedelta(days=WINDOW_DAYS)
+        last_day = date.fromisoformat(last) if last else run - timedelta(days=1)
+        earlier = _total_at(known, first_day)
         if earlier is None:
             continue
         total = int(row["pypi_downloads_window"]) + earlier
         row["pypi_downloads_total"] = str(total)
-        known.append((run, total))
+        known.append((last_day + timedelta(days=1), total))
 
 
 def _total_at(known: list[tuple[date, int]], when: date) -> int | None:
@@ -262,6 +290,8 @@ def main(argv: list[str]) -> int:
     inputs, csv_path, run = Path(argv[1]), Path(argv[2]), date.fromisoformat(argv[3])
     rows = upsert_row(read_rows(csv_path), build_row(inputs, run))
     fill_pypi_weeks(rows, _load(inputs, "system").get("data") or [])
+    fill_pypi_weeks(rows, _load(inputs, "dev_overall").get("data") or [],
+                    DEV_WEEK_COLUMNS)
     fill_pypi_totals(rows)
     write_rows(csv_path, rows)
     return 0
