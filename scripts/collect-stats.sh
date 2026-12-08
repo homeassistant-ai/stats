@@ -102,8 +102,7 @@ fetch_json "https://pypistats.org/api/packages/ha-mcp-dev/overall?mirrors=false"
 PYPI_LAST_WEEK=$(echo "$PYPI_RECENT" | jq -r '.data.last_week // "n/a"')
 PYPI_LAST_MONTH=$(echo "$PYPI_RECENT" | jq -r '.data.last_month // "n/a"')
 
-# Downloads per operating system over the last 30 days with data. macOS and
-# Windows downloads come from desktop uvx installs.
+# Downloads per operating system over the last 30 days with data.
 PYPI_SYSTEM=$(fetch_json "https://pypistats.org/api/packages/ha-mcp/system" pypistats_system.json)
 pypi_os_share() {
     echo "$PYPI_SYSTEM" | jq -r --arg os "$1" '
@@ -233,7 +232,7 @@ cat > "$OUTPUT_FILE" << EOF
 | Last 7 days | ${PYPI_LAST_WEEK} |
 | Last 30 days | ${PYPI_LAST_MONTH} |
 
-Last 30 days by operating system (macOS and Windows are desktop \`uvx\` installs):
+Last 30 days by operating system:
 
 | System | Downloads |
 |--------|-----------|

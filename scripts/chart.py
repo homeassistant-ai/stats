@@ -93,8 +93,8 @@ def _draw_installs(ax, rows: list[dict[str, str]]) -> None:
                 markeredgecolor=SURFACE, markeredgewidth=2)
         _end_label(ax, xs[-1], ys[-1], f"{name}  {ys[-1]:,}")
     _style(ax, "Installs per method",
-           "Opted-in Home Assistant installs; the Webhook Proxy app adds remote "
-           "access to the app, so it is not a separate method")
+           "Opted-in Home Assistant installs; standalone Docker and uvx installs are "
+           "not counted; the Webhook Proxy app is not a separate method")
 
 
 def _draw_pypi(ax, rows: list[dict[str, str]]) -> None:
@@ -132,8 +132,8 @@ def _draw_pypi(ax, rows: list[dict[str, str]]) -> None:
         _end_label(ax, _week_end(last), int(last["pypi_downloads_week"]),
                    f"{int(last['pypi_downloads_week']):,}")
     _style(ax, "PyPI downloads per week",
-           "Monday to Sunday, stable package stacked by operating system "
-           "(about 1% with no system not shown); dev builds release several times a day")
+           "Stable package by operating system, Monday to Sunday; includes Marketplace "
+           "integration installs and updates; dev builds release several times a day")
 
 
 def _draw_stars(ax, rows: list[dict[str, str]]) -> None:
