@@ -27,10 +27,9 @@ INSTALLS = [
     ("app_total", "MCP Server app (add-on)", BLUE),
     ("proxy", "Webhook Proxy app (remote access to the app)", AQUA),
 ]
-PYPI_OS = [
-    ("pypi_week_linux", "Linux", BLUE),
-    ("pypi_week_macos", "macOS", ORANGE),
-    ("pypi_week_windows", "Windows", AQUA),
+PYPI_SOURCES = [
+    ("pypi_week_musl", "Home Assistant (Linux musl)", ORANGE),
+    ("pypi_week_standalone", "Standalone uvx/pip (macOS, Windows, Linux glibc)", AQUA),
 ]
 
 
@@ -39,9 +38,10 @@ def _week_end(row: dict[str, str]) -> date:
 
 
 def _pypi_segments(
-    rows: list[dict[str, str]], column: str = "pypi_downloads_week"
+    rows: list[dict[str, str]], column: str = "pypi_week_musl"
 ) -> list[list[dict]]:
-    """Runs of rows whose PyPI weeks follow each other without a missing week."""
+    """Runs of rows with the PyPI column filled. A row whose cell is empty
+    (the data was unavailable) ends a run; a week with no row does not."""
     runs: list[list[dict]] = []
     previous: date | None = None
     for row in sorted(rows, key=lambda r: r["date"]):
@@ -51,7 +51,7 @@ def _pypi_segments(
         if not row[column]:
             previous = None
             continue
-        if previous is not None and week_end - previous == timedelta(days=7):
+        if previous is not None:
             runs[-1].append(row)
         else:
             runs.append([row])
@@ -100,8 +100,8 @@ def _draw_installs(ax, rows: list[dict[str, str]]) -> None:
 def _draw_pypi(ax, rows: list[dict[str, str]]) -> None:
     for run in _pypi_segments(rows):
         xs = [_week_end(r) for r in run]
-        layers = [[int(r[column]) for r in run] for column, _, _ in PYPI_OS]
-        colors = [color for _, _, color in PYPI_OS]
+        layers = [[int(r[column]) for r in run] for column, _, _ in PYPI_SOURCES]
+        colors = [color for _, _, color in PYPI_SOURCES]
         if len(run) == 1:
             bottom = 0
             for values, color in zip(layers, colors):
@@ -120,20 +120,21 @@ def _draw_pypi(ax, rows: list[dict[str, str]]) -> None:
         last_dev = dev_runs[-1][-1]
         _end_label(ax, _week_end(last_dev), int(last_dev["pypi_dev_downloads_week"]),
                    f"Dev channel  {int(last_dev['pypi_dev_downloads_week']):,}")
-    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for _, _, color in PYPI_OS]
-    labels = [name for _, name, _ in PYPI_OS]
+    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for _, _, color in PYPI_SOURCES]
+    labels = [name for _, name, _ in PYPI_SOURCES]
     if dev_runs:
         handles.append(plt.Line2D([], [], color=VIOLET, linestyle="--", linewidth=2))
         labels.append("Dev channel (ha-mcp-dev)")
-    ax.legend(handles, labels, loc="upper left", frameon=False, fontsize=8, ncols=4)
-    filled = [r for r in rows if r["pypi_downloads_week"]]
-    if filled:
-        last = filled[-1]
-        _end_label(ax, _week_end(last), int(last["pypi_downloads_week"]),
-                   f"{int(last['pypi_downloads_week']):,}")
+    ax.legend(handles, labels, loc="upper left", frameon=False, fontsize=8, ncols=3)
+    runs = _pypi_segments(rows)
+    if runs:
+        last = runs[-1][-1]
+        musl, standalone = int(last["pypi_week_musl"]), int(last["pypi_week_standalone"])
+        _end_label(ax, _week_end(last), musl / 2, f"{musl:,}")
+        _end_label(ax, _week_end(last), musl + standalone / 2, f"{standalone:,}")
     _style(ax, "PyPI downloads per week",
-           "Stable package by operating system, Monday to Sunday; includes Marketplace "
-           "integration installs and updates; dev builds release several times a day")
+           "Stable package by who downloads it, Monday to Sunday, from ClickPy; CI, mirrors and "
+           "unknown systems not shown; dev builds release several times a day")
 
 
 def _draw_stars(ax, rows: list[dict[str, str]]) -> None:

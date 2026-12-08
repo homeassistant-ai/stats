@@ -53,6 +53,9 @@ files = {"https://pypi.org/pypi/ha-mcp/json": "pypi.json",
          "https://analytics.home-assistant.io/data.json": "ha_data.json",
          "https://analytics.home-assistant.io/custom_integrations.json": "ha_custom.json",
          "https://analytics.home-assistant.io/addons.json": "ha_addons.json"}
+if url.startswith("https://sql-clickhouse.clickhouse.com/"):
+    url = "clickpy"
+    files["clickpy"] = "clickpy_daily.json"
 if url not in files:
     sys.exit(22)  # pypistats rate limited
 sys.stdout.write(open(os.path.join(os.environ["STUB_FIXTURES"], files[url])).read())
@@ -108,6 +111,7 @@ def test_weekly_job_writes_report_row_and_chart_when_pypistats_is_down(tmp_path)
     assert row["stars"] == "10"
     assert row["pypi_downloads_window"] == ""
     assert row["component_total"] == "30777"
+    assert row["pypi_week_musl"] == "139813"
     assert (job / "chart.svg").exists()
 
 

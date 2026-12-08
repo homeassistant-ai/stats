@@ -17,6 +17,7 @@ COLUMNS = [
     "pypi_window_first_day", "pypi_window_last_day", "pypi_downloads_total",
     "pypi_downloads_week", "pypi_week_linux", "pypi_week_macos",
     "pypi_week_windows", "pypi_dev_downloads_week",
+    "pypi_week_musl", "pypi_week_standalone", "pypi_week_other",
     "ghcr_server", "ghcr_app_amd64", "ghcr_app_aarch64",
     "component_total", "component_age_0_30", "component_age_31_90",
     "component_age_over_90",
@@ -30,6 +31,7 @@ INPUT_FILES = {
     "overall": "pypistats_overall.json",
     "system": "pypistats_system.json",
     "dev_overall": "pypistats_dev_overall.json",
+    "clickpy": "clickpy_daily.json",
     "ha_data": "ha_data.json",
     "ha_custom": "ha_custom.json",
     "ha_addons": "ha_addons.json",
@@ -57,6 +59,13 @@ PYPI_WEEK_COLUMNS = {
 # The dev channel is published as the separate package ha-mcp-dev.
 DEV_WEEK_COLUMNS = {"pypi_dev_downloads_week": "total"}
 OS_CATEGORIES = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}
+# ClickPy daily counts split by who downloads: Home Assistant runs on Alpine
+# (musl), standalone uvx/pip runs on macOS, Windows or glibc Linux.
+SOURCE_WEEK_COLUMNS = {
+    "pypi_week_musl": "musl",
+    "pypi_week_standalone": "standalone",
+    "pypi_week_other": "other",
+}
 
 
 def _load(inputs: Path, source: str) -> dict:
@@ -87,12 +96,20 @@ def last_complete_week_end(run_date: date) -> date:
     return run_date - timedelta(days=run_date.weekday() + 1)
 
 
-def weekly_by_os(daily: list[dict], week_end: date) -> dict[str, int] | None:
-    """Monday-Sunday sums ending at week_end; None unless all 7 days exist."""
+def _week(daily: list[dict], week_end: date) -> list[dict] | None:
+    """The Monday-Sunday rows ending at week_end; None unless all 7 days exist."""
     first = (week_end - timedelta(days=6)).isoformat()
     last = week_end.isoformat()
     week = [r for r in daily if first <= r.get("date", "") <= last]
     if len({r["date"] for r in week}) < 7:
+        return None
+    return week
+
+
+def weekly_by_os(daily: list[dict], week_end: date) -> dict[str, int] | None:
+    """Monday-Sunday sums ending at week_end; None unless all 7 days exist."""
+    week = _week(daily, week_end)
+    if week is None:
         return None
     sums = {"total": 0, "linux": 0, "macos": 0, "windows": 0}
     for r in week:
@@ -100,6 +117,29 @@ def weekly_by_os(daily: list[dict], week_end: date) -> dict[str, int] | None:
         key = OS_CATEGORIES.get(r.get("category"))
         if key:
             sums[key] += r["downloads"]
+    return sums
+
+
+def _source(r: dict) -> str:
+    if r.get("ci") == "true":
+        return "other"
+    system, libc = r.get("system"), r.get("libc")
+    if system == "Linux" and libc == "musl":
+        return "musl"
+    if system in ("Darwin", "Windows") or (system == "Linux" and libc == "glibc"):
+        return "standalone"
+    return "other"
+
+
+def weekly_by_source(daily: list[dict], week_end: date) -> dict[str, int] | None:
+    """Monday-Sunday sums of ClickPy daily counts by source; None unless all
+    7 days exist."""
+    week = _week(daily, week_end)
+    if week is None:
+        return None
+    sums = {"musl": 0, "standalone": 0, "other": 0}
+    for r in week:
+        sums[_source(r)] += r["downloads"]
     return sums
 
 
@@ -170,6 +210,8 @@ def build_row(inputs: Path, run_date: date) -> dict[str, str]:
     fill_pypi_weeks([row], _load(inputs, "system").get("data") or [])
     fill_pypi_weeks([row], _load(inputs, "dev_overall").get("data") or [],
                     DEV_WEEK_COLUMNS)
+    fill_pypi_weeks([row], _load(inputs, "clickpy").get("data") or [],
+                    SOURCE_WEEK_COLUMNS, weekly_by_source)
 
     ghcr = _load(inputs, "ghcr")
     row["ghcr_server"] = _cell(ghcr.get("ha-mcp"))
@@ -231,10 +273,11 @@ def fill_pypi_weeks(
     rows: list[dict[str, str]],
     daily: list[dict],
     columns: dict[str, str] = PYPI_WEEK_COLUMNS,
+    weekly=weekly_by_os,
 ) -> int:
     """Fill empty weekly PyPI cells from daily counts; return rows changed.
 
-    columns maps each CSV column to a key of weekly_by_os's result; a row is
+    columns maps each CSV column to a key of weekly's result; a row is
     filled when its first column is empty.
     """
     first = next(iter(columns))
@@ -243,7 +286,7 @@ def fill_pypi_weeks(
         if row[first]:
             continue
         week_end = last_complete_week_end(date.fromisoformat(row["date"]))
-        sums = weekly_by_os(daily, week_end)
+        sums = weekly(daily, week_end)
         if sums is None:
             continue
         for column, key in columns.items():
@@ -294,6 +337,8 @@ def main(argv: list[str]) -> int:
     fill_pypi_weeks(rows, _load(inputs, "system").get("data") or [])
     fill_pypi_weeks(rows, _load(inputs, "dev_overall").get("data") or [],
                     DEV_WEEK_COLUMNS)
+    fill_pypi_weeks(rows, _load(inputs, "clickpy").get("data") or [],
+                    SOURCE_WEEK_COLUMNS, weekly_by_source)
     fill_pypi_totals(rows)
     write_rows(csv_path, rows)
     return 0

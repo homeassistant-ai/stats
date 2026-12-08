@@ -36,6 +36,9 @@ dates and `pypi_current_version`.
 | `pypi_week_macos` | Same week, macOS | pypistats.org daily counts |
 | `pypi_week_windows` | Same week, Windows | pypistats.org daily counts |
 | `pypi_dev_downloads_week` | Same week, downloads of the dev channel package `ha-mcp-dev` | pypistats.org daily counts |
+| `pypi_week_musl` | Same week, Linux musl downloads outside CI: Home Assistant, which runs on Alpine | ClickPy daily counts |
+| `pypi_week_standalone` | Same week, macOS, Windows and Linux glibc downloads outside CI: standalone `uvx`/`pip` | ClickPy daily counts |
+| `pypi_week_other` | Same week, CI downloads and downloads with no reported system or C library (including PyPI mirror tools) | ClickPy daily counts |
 | `ghcr_server` | Pulls of the `ha-mcp` image, all time | GitHub packages page |
 | `ghcr_app_amd64` | Pulls of the `ha-mcp-addon-amd64` image, all time | GitHub packages page |
 | `ghcr_app_aarch64` | Pulls of the `ha-mcp-addon-aarch64` image, all time | GitHub packages page |
@@ -65,8 +68,17 @@ Notes for reading the data:
 - PyPI downloads are not `uvx` installs. The Marketplace integration pins an
   exact `ha-mcp` version in its requirements, and Home Assistant downloads it
   from PyPI whenever the installed version does not match: on a first install
-  and on each update to a new release. Those downloads count as Linux. The app
-  and the Docker images are built from source and do not download it.
+  and on each update to a new release. The app and the Docker images are
+  built from source and do not download it.
+- The `pypi_week_musl`, `pypi_week_standalone` and `pypi_week_other` columns
+  come from [ClickPy](https://clickpy.clickhouse.com), ClickHouse's public copy
+  of PyPI's download data, which keeps the full history. Their total is
+  close to `pypi_downloads_week` but not equal: ClickPy includes PyPI mirror
+  tools, which pypistats leaves out. Home Assistant Core installed in a Python
+  virtual environment runs on glibc, so its downloads count as standalone; an
+  Alpine container running `uvx` counts as Home Assistant. The chart's PyPI
+  panel stacks the musl and standalone columns. It draws through a week with
+  no run, and leaves a gap at a row whose cells are empty.
 - `component_total` includes installs that use only the File & YAML Tools
   entry next to an external server, so it is not the number of in-process
   server users.
@@ -88,8 +100,7 @@ Notes for reading the data:
   several times a day and a download is one fetch of one version, so dev
   downloads per user are much higher than stable ones.
 - `pypi_downloads_week` includes downloads with no reported operating system
-  (about 1%), so it is slightly more than the three OS columns added up. The
-  chart stacks only the three OS columns.
+  (about 1%), so it is slightly more than the three OS columns added up.
 - pypistats keeps about 180 days of daily counts. Weekly columns of earlier
   rows that are empty are filled by later runs while the data still covers
   the week; weekly columns start in June 2026. `pypi_downloads_window` and

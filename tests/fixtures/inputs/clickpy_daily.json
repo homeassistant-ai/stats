@@ -1,0 +1,452 @@
+{
+  "data": [
+    {
+      "date": "2026-11-30",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 16
+    },
+    {
+      "date": "2026-11-30",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 272
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 341
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 537
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 8637
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 729
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 705
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 47
+    },
+    {
+      "date": "2026-11-30",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 12
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 120
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 37
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 693
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 8
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 6645
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 443
+    },
+    {
+      "date": "2026-12-01",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 139
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 10
+    },
+    {
+      "date": "2026-12-01",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 822
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 1360
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 977
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 416
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 5
+    },
+    {
+      "date": "2026-12-02",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 744
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 227
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 8
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 10032
+    },
+    {
+      "date": "2026-12-02",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 17
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 28
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 3604
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 293
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 51020
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 1513
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 7
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 11
+    },
+    {
+      "date": "2026-12-03",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 1551
+    },
+    {
+      "date": "2026-12-03",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 3955
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 3005
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 5
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 28888
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 6
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 666
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 278
+    },
+    {
+      "date": "2026-12-04",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 641
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 140
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 2364
+    },
+    {
+      "date": "2026-12-04",
+      "system": "Linux",
+      "libc": "",
+      "ci": "true",
+      "downloads": 1
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 5
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 375
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 19736
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 7
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 1025
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 1100
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 564
+    },
+    {
+      "date": "2026-12-05",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 57
+    },
+    {
+      "date": "2026-12-05",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 219
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "false",
+      "downloads": 714
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Linux",
+      "libc": "musl",
+      "ci": "false",
+      "downloads": 14855
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Linux",
+      "libc": "glibc",
+      "ci": "true",
+      "downloads": 46
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Linux",
+      "libc": "",
+      "ci": "false",
+      "downloads": 197
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Windows",
+      "libc": "",
+      "ci": "true",
+      "downloads": 7
+    },
+    {
+      "date": "2026-12-06",
+      "system": "",
+      "libc": "",
+      "ci": "false",
+      "downloads": 298
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Windows",
+      "libc": "",
+      "ci": "false",
+      "downloads": 724
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "true",
+      "downloads": 5
+    },
+    {
+      "date": "2026-12-06",
+      "system": "Darwin",
+      "libc": "",
+      "ci": "false",
+      "downloads": 716
+    }
+  ]
+}
